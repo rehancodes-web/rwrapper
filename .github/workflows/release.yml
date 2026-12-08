@@ -3,6 +3,11 @@ name: release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: tag to publish, like v0.2.0
+        required: true
 
 permissions:
   contents: write
@@ -12,8 +17,13 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     environment: npm
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GITHUB_REF_NAME: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -22,14 +32,21 @@ jobs:
       - run: node --test test/rw.test.mjs
       - name: release notes from CHANGELOG
         run: |
-          v="${GITHUB_REF_NAME#v}"
+          v="${TAG#v}"
           awk -v v="$v" '$0 ~ "^## "v {f=1; next} /^## / && f {exit} f' CHANGELOG.md > notes.md
           test -s notes.md
-      - name: publish to npm
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: github release
-        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md
+        run: gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::warning::no NPM_TOKEN secret, skipped npm. add it and rerun this workflow with tag $TAG"
+            exit 0
+          fi
+          v="${TAG#v}"
+          if npm view "rwrapper@$v" version > /dev/null 2>&1; then echo "rwrapper@$v already on npm"; exit 0; fi
+          npm publish --provenance --access public
