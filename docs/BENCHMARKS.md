@@ -21,7 +21,7 @@ the skill listing is what Claude Code puts in context every session so the model
 | | tokens |
 |---|---|
 | every name + description | ~121.7k |
-| after apply (11 hubs + pinned skills) | ~2.9k |
+| after apply (11 hubs + pinned skills) | ~1.8k |
 
 the listing budget is about 1% of the context window, so before rwrapper nearly every description got cut and only names were left
 
@@ -35,6 +35,42 @@ the listing budget is about 1% of the context window, so before rwrapper nearly 
 | rwrapper router | 78% | 84% | 91% |
 
 20 chatty and meta prompts in `test/negatives.json` ("thanks", "push it", "ok continue"): the hook fired on 0 of them. it stays quiet on 4 of the 32 real prompts too, because their best score is under 13
+
+## real sessions (rwrapper learn)
+
+2,282 prompts from 128 of my sessions over 90 days, replayed on the current index. 64 of them were followed by a skill being used (a Skill call or a Read of a SKILL.md), which is the only ground truth there is, so "not followed" doesnt always mean wrong
+
+| hook rule | spoke on | followed by that skill |
+|---|---|---|
+| score 13+ only (0.2.0) | 639 | 9 |
+| score 13+ and 30% coverage and 1+ per word (0.3.0) | 141 | 5 |
+
+the hook only went live for a few of those sessions. on the 6 prompts where it actually spoke, its skill got used once
+
+aliases learned from the older 80% of prompts made the newest 20% slightly worse (13 → 12 right in the top 3), so learn kept none. it needs 10 prompts where the hook would have named the skill you then used before it suggests a new threshold, and i have 6
+
+24 skills got used in 90 days out of 1,262
+
+## lint
+
+| | skills |
+|---|---|
+| body over 2,500 tokens | 324 |
+| description never says when to use it | 655 |
+| description under 60 chars | 150 |
+| no description | 2 |
+
+## conflicts
+
+192 pairs of same-job skills that text dedupe missed. 64 share the exact name and description but have different bodies (translated or forked), the rest are pack copies that drifted, like `x` and `ecc-x` or `gsd-x` and `gsd-core-gsd-x`
+
+## listing budget
+
+| | tokens |
+|---|---|
+| budget, 1% of a 200k window | 2.0k |
+| after apply in 0.2.0 | 2.9k, over |
+| after apply in 0.3.0 | 1.8k |
 
 ## live session
 

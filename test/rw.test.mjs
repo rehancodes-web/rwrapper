@@ -122,3 +122,85 @@ test('apply twice re-syncs, then one undo still restores settings exactly', () =
   rw(home, 'undo');
   assert.deepEqual(JSON.parse(readFileSync(settings, 'utf8')), JSON.parse(before));
 });
+
+test('frontmatter: plain scalars that run on over indented lines', () => {
+  const { data } = parseFrontmatter('---\nname: x\ndescription: first line\n  second line\nq: "a: b"\n---\nbody');
+  assert.equal(data.description, 'first line second line');
+  assert.equal(data.q, 'a: b');
+});
+
+test('route: a long prompt with a few matching words is not confident', () => {
+  const home = fixtureHome();
+  rw(home, 'build');
+  const out = join(home, '.claude', 'rwrapper');
+  const run = (prompt) => execFileSync(process.execPath, [RW, 'route-hook', '--out', out], { input: JSON.stringify({ prompt }), encoding: 'utf8', env: { ...process.env, RWRAPPER_MIN_SCORE: '5' } });
+  assert.match(run('audit the sitemap robots and canonical tags for indexing'), /seo-audit/);
+  const brief = 'audit the sitemap. ' + 'we talked about the quarterly offsite budget vendors venue catering travel parking badges agenda speakers dinner '.repeat(4);
+  assert.equal(run(brief), '', 'density check keeps the hook quiet on long unrelated briefs');
+});
+
+function rivalHome() {
+  const home = fixtureHome();
+  const add = (name, desc, body) => {
+    mkdirSync(join(home, '.claude', 'skills', name), { recursive: true });
+    writeFileSync(join(home, '.claude', 'skills', name, 'SKILL.md'), `---\nname: ${name}\ndescription: ${desc}\n---\n\n${body}\n`);
+  };
+  const desc = 'Merge, split and rotate PDF files and fill PDF forms. Use when the user has a PDF to change.';
+  add('pdf-tools', desc, 'Use qpdf for merging and splitting, pdftk for forms, keep the originals. '.repeat(12));
+  add('ecc-pdf-tools', desc, 'Birlestirmek ve bolmek icin qpdf, formlar icin pdftk kullanin, orijinalleri saklayin. '.repeat(12));
+  add('huge-vague', 'Stuff.', 'word '.repeat(12000));
+  return home;
+}
+
+test('lint: flags oversized bodies and vague or short descriptions', () => {
+  const home = rivalHome();
+  const r = JSON.parse(rw(home, 'lint', '--json'));
+  const hv = r.found.find((f) => f.n === 'huge-vague');
+  assert.ok(hv, 'huge-vague is flagged');
+  assert.deepEqual(hv.issues.sort(), ['big', 'short', 'vague']);
+  assert.ok(!r.found.some((f) => f.n === 'pdf-tools' && f.issues.includes('vague')), 'a "use when" description is not vague');
+  assert.ok(r.budget.windows.length === 2);
+});
+
+test('conflicts: same-job rivals are found, prefer takes the loser out and the rival hook flags it', () => {
+  const home = rivalHome();
+  const out = join(home, '.claude', 'rwrapper');
+  const pairs = JSON.parse(rw(home, 'conflicts', '--json'));
+  const p = pairs.find((x) => [x.a, x.b].sort().join() === 'ecc-pdf-tools,pdf-tools');
+  assert.ok(p, 'the pdf pair is found');
+  assert.equal(p.a, 'pdf-tools', 'the unprefixed English one is the suggested winner');
+  rw(home, 'prefer', 'pdf-tools', 'ecc-pdf-tools');
+  const rt = JSON.parse(readFileSync(join(out, 'route.json'), 'utf8'));
+  assert.ok(!rt.docs.some((d) => d.n === 'ecc-pdf-tools'), 'loser left the router');
+  const hook = (input) => execFileSync(process.execPath, [RW, 'rival-hook', '--out', out], { input: JSON.stringify(input), encoding: 'utf8' });
+  const loserPath = join(home, '.claude', 'skills', 'ecc-pdf-tools', 'SKILL.md');
+  assert.match(JSON.parse(hook({ tool_name: 'Read', tool_input: { file_path: loserPath } })).hookSpecificOutput.additionalContext, /pdf-tools/);
+  assert.match(hook({ tool_name: 'Skill', tool_input: { skill: 'ecc-pdf-tools' } }), /overlaps with pdf-tools/);
+  assert.equal(hook({ tool_name: 'Read', tool_input: { file_path: join(home, 'notes.md') } }), '');
+  assert.equal(hook({ tool_name: 'Skill', tool_input: { skill: 'pdf-tools' } }), '');
+});
+
+test('learn: scores hook guesses from transcripts and needs evidence before retuning', () => {
+  const home = fixtureHome();
+  rw(home, 'build');
+  const dir = join(home, '.claude', 'projects', 'p');
+  mkdirSync(dir, { recursive: true });
+  const seo = join(home, '.claude', 'skills', 'seo-audit', 'SKILL.md');
+  const L = (o) => JSON.stringify(o);
+  const lines = [
+    L({ type: 'user', message: { role: 'user', content: 'audit the sitemap and canonical tags' }, timestamp: '2026-12-01T00:00:00Z' }),
+    L({ type: 'attachment', attachment: { type: 'hook_additional_context', content: [`[rwrapper] Likely skill for this task: seo-audit (hub rwebsite). Read ${seo} and follow it if it fits.`] } }),
+    L({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Read', input: { file_path: seo } }] } }),
+    L({ type: 'user', message: { role: 'user', content: 'thanks, now push it' }, timestamp: '2026-12-01T00:01:00Z' }),
+    L({ type: 'user', message: { role: 'user', content: '<command-name>/docker-patterns</command-name><command-args>containerise the api</command-args>' }, timestamp: '2026-12-01T00:02:00Z' }),
+    L({ type: 'user', message: { role: 'user', content: '<command-name>/model</command-name>' }, timestamp: '2026-12-01T00:03:00Z' }),
+  ];
+  writeFileSync(join(dir, 's.jsonl'), lines.join('\n') + '\n');
+  const r = JSON.parse(rw(home, 'learn', '--json'));
+  assert.equal(r.turns, 3, '/model is not a task');
+  assert.equal(r.hook.routed, 1);
+  assert.equal(r.hook.followed, 1);
+  assert.equal(r.withSkill, 2);
+  assert.ok(r.replay.evidence.hits < r.replay.evidence.needed);
+  assert.equal(r.replay.suggested.t, r.replay.current.t ?? r.replay.suggested.t);
+});

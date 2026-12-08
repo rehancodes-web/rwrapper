@@ -59,17 +59,20 @@ no skills of your own to spare? `npm run demo` builds a tree from the 35 made up
 - 1,985 skills scanned in 3.8s the first time and 1.1s after that from the cache
 - 384 exact duplicates and 230 near duplicates found, and 125 skills folded into the website r-skills
 - 1,262 skills left, sorted into 11 hubs
-- listing goes from about 122k tokens of names and descriptions down to about 2.9k
+- listing goes from about 122k tokens of names and descriptions down to about 1.8k, which fits the 2k budget of a 200k context model
 - router gets the right skill in the top 3 on 84% of the test prompts and the right hub on 91%, names alone get 59%
 - hook fires on 0 of 20 chatty prompts like "thanks" or "push it"
 - a new session started at 28k to 33k tokens of context instead of 74.6k
+- replayed on 2,282 of my real prompts, the hook would have spoken on 639 of them with the old rule and only 9 of those were followed by the skill it named. long pasted briefs piled up score on a few common words. a density check took that to 141, keeping 5 of the 9
+- `rwrapper lint` found 324 skills over 2,500 tokens and 655 whose description never says when to use them
+- `rwrapper conflicts` found 192 pairs of same-job skills the text dedupe missed, mostly pack copies like `x` and `ecc-x` that drifted apart
 
 ```mermaid
 xychart-beta
     title "skill listing loaded every session (k tokens)"
     x-axis ["before", "after rwrapper"]
     y-axis "k tokens" 0 --> 130
-    bar [121.7, 2.9]
+    bar [121.7, 1.8]
 ```
 
 ```mermaid
@@ -86,9 +89,12 @@ full breakdown and the known misses in [docs/BENCHMARKS.md](docs/BENCHMARKS.md)
 
 - **finds duplicates**: sha1 for exact copies and MinHash with LSH for near copies, so 6 translated or renamed copies of one skill become 1
 - **sorts everything**: 10 sections and about 90 subsections, pack prefixes like `gsd-` decide first, and whatever fits nowhere gets clustered into `rmisc`
-- **writes hub skills**: each hub description is picked to cover as many of its skills as it can in under 1,000 chars, small subsections go inline and big ones get their own tree file
+- **writes hub skills**: each hub description is picked to cover as many of its skills as it can, sized so the hubs and pinned skills fit the listing budget of your context window. small subsections go inline and big ones get their own tree file
 - **hides the leaves**: `apply` sets them to `user-invocable-only`, so theyre still in the / menu but out of the listing
-- **routes prompts**: a hook scores every prompt against the whole index and adds one line naming the skill, only when the match is strong
+- **routes prompts**: a hook scores every prompt against the whole index and adds one line naming the skill, only when the match is strong and dense enough that a long brief cant trigger it on a few common words
+- **learns from your sessions**: `rwrapper learn` reads your own past sessions locally and shows how often the hook was followed, ignored or quiet when a skill got used, learns your words for skills the index missed (only if they help on your newest prompts) and only suggests a new threshold once there is enough evidence
+- **finds rivals**: `rwrapper conflicts` finds same-job skills worded differently, the kind that silently take runs from each other. `rwrapper prefer` picks a winner, the loser leaves the router and a hook flags it if it still gets loaded
+- **lints the library**: `rwrapper lint` lists oversized skills, descriptions that get cut or never say when to use them, and whether the listing fits your budget
 - **keeps itself current**: on session start it checks if a skill was added or changed and rebuilds in the background
 - **exports a graph**: `~/.claude/rwrapper/graph.json` works with [graphify](https://github.com/Graphify-Labs/graphify) so the tree can be queried
 
@@ -159,6 +165,10 @@ where an r-skill builds on someone elses skill that came without a license, it p
 | `rwrapper doctor` | what the build found, what apply would change, whats applied |
 | `rwrapper tree [section]` | print the tree |
 | `rwrapper explain <skill>` | where a skill sits, what it duplicates or merged into |
+| `rwrapper learn [--apply]` | score the hook on your own past sessions, learn aliases, suggest a threshold |
+| `rwrapper lint` | oversized skills, cut or vague descriptions, listing budget |
+| `rwrapper conflicts` | same-job skills that compete for the same prompts |
+| `rwrapper prefer <winner> <loser>` | pick the winner of a rival pair, `--suggested` takes every suggestion at 0.85+ |
 | `rwrapper route "<prompt>"` | what the router would pick for a prompt |
 | `rwrapper eval` | router vs names only on the test prompts |
 | `rwrapper config` | config path and the values in use |
@@ -175,7 +185,11 @@ all optional, in `~/.claude/rwrapper/config.json` (`install` writes one with the
 ```json
 {
   "minScore": 13,
+  "minCoverage": 0.3,
+  "minDensity": 1,
+  "contextWindow": 200000,
   "pins": ["my-deploy-skill"],
+  "prefer": { "ecc-seo-audit": "seo-audit" },
   "ignore": ["work-*", "secret-skill"],
   "nearDuplicate": 0.62,
   "website": false,
@@ -186,7 +200,11 @@ all optional, in `~/.claude/rwrapper/config.json` (`install` writes one with the
 | key | default | what it does |
 |---|---|---|
 | `minScore` | 13 | how strong a match has to be before the hook says anything. lower talks more |
+| `minCoverage` | 0.3 | share of the prompt's words the skill has to match before the hook speaks |
+| `minDensity` | 1 | hook score per prompt word, keeps long briefs from triggering on a few words |
+| `contextWindow` | 200000 | your model's context in tokens. hub descriptions shrink to fit 1% of it, set 1000000 on a 1M model for longer ones |
 | `pins` | `[]` | skills that always stay in the listing |
+| `prefer` | `{}` | `{"loser": "winner"}` for rival skills, set by `rwrapper prefer` |
 | `ignore` | `[]` | skills rwrapper never hides or moves, `prefix-*` matches a prefix |
 | `nearDuplicate` | 0.62 | MinHash similarity for near copies, 0.3 to 0.95 |
 | `website` | false | include the website branch on every build |
@@ -204,13 +222,15 @@ all optional, in `~/.claude/rwrapper/config.json` (`install` writes one with the
 
 ## privacy
 
-everything runs on your machine. no network calls, no telemetry, no model calls, no API keys. it reads skill files and `~/.claude.json` for use counts and writes inside `~/.claude/rwrapper`. `apply` is the only thing that changes `settings.json` and it backs it up first. details in [SECURITY.md](SECURITY.md)
+everything runs on your machine. no network calls, no telemetry, no model calls, no API keys. it reads skill files and `~/.claude.json` for use counts and writes inside `~/.claude/rwrapper`. `rwrapper learn` also reads your session logs in `~/.claude/projects`, only when you run it, and keeps skill names and stemmed words, never your prompts. `apply` is the only thing that changes `settings.json` and it backs it up first. details in [SECURITY.md](SECURITY.md)
 
 ## troubleshooting
 
 - **listing looks the same after apply**: start a new session, the listing is read at session start
 - **hook never says anything**: check `rwrapper doctor` shows `hook on`, then try `rwrapper route "<your prompt>"`. if the top score is under 13 the hook stays quiet on purpose. a small library scores lower, try `"minScore": 8`
-- **hook says too much**: raise `minScore`
+- **hook says too much**: run `rwrapper learn` to see how often it gets followed, then raise `minScore` or `minDensity`
+- **two skills keep fighting over the same job**: `rwrapper conflicts`, then `rwrapper prefer <winner> <loser>`
+- **descriptions still cut after apply**: `rwrapper doctor` shows the budget. set `contextWindow` to your model's real size
 - **a skill i use got hidden**: add it to `pins` and run `rwrapper apply` again, or call it from the / menu since its still there
 - **wrong section**: `rwrapper explain <skill>` shows why, and a [routing issue](https://github.com/rehancodes-web/rwrapper/issues/new/choose) with the output helps fix the taxonomy
 - **`claude plugin update` says already latest**: run `claude plugin marketplace update rwrapper` first

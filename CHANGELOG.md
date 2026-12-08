@@ -2,6 +2,18 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.3.0 · 2026-12-08
+
+- `rwrapper learn` reads your own past sessions locally and scores the hook: how often it named a skill, how often that skill got used, and how often it stayed quiet while a skill got used anyway. it also learns your words for skills the index missed, but keeps them only if they dont make the newest 20% of your prompts worse, and it only suggests a new threshold once theres enough evidence. a cache keeps reruns under 4s on 1.4GB of sessions
+- the hook now also needs density: at least 30% of the prompt's words matched and a score of 1+ per word. replaying 2,282 real prompts showed the old rule would have spoken on 639 of them with only 9 followed, mostly long pasted briefs. now its 141 with 5 followed, and the test set numbers didnt move
+- `rwrapper lint` lists skills over 2,500 tokens, descriptions that are missing, too short, cut at 1,536 chars or never say when to use the skill
+- hub descriptions are sized so hubs and pinned skills fit 1% of your context window (`contextWindow`, default 200000). on my library the listing went from 2.9k tokens, which was over the 2k budget, to 1.8k
+- doctor and lint show the listing budget for 200k and 1M windows
+- `rwrapper conflicts` finds same-job skills worded differently that compete for the same prompts, 192 pairs on my library. `rwrapper prefer <winner> <loser>` or `prefer --suggested` picks winners, the loser leaves the router and a new PreToolUse hook flags it if it still gets loaded
+- fixed the frontmatter reader dropping the rest of a description that runs on over indented lines without a `>`
+- new config keys `minCoverage`, `minDensity`, `contextWindow` and `prefer`
+- 13 tests now
+
 ## 0.2.0 · 2026-12-08
 
 - new commands: `install`, `uninstall`, `tree`, `explain <skill>`, `config`, `--version`

@@ -39,7 +39,7 @@ each record keeps the name, description, a normalized body hash (sha1), a MinHas
 
 `lib/compile.mjs` writes
 
-- one hub `SKILL.md` per section. its description is picked by greedy max coverage, the keyword that covers the most not yet covered skills goes next, until 1,000 chars. candidate keywords have to be taxonomy words or show up in 2+ skill names, which keeps junk out
+- one hub `SKILL.md` per section. its description is picked by greedy max coverage, the keyword that covers the most not yet covered skills goes next, until the per-hub budget (see lint and budget below). candidate keywords have to be taxonomy words or show up in 2+ skill names, which keeps junk out
 - subsections with 8 skills or fewer go inline in the hub as a table, bigger ones get `tree/<section>-<sub>.md`
 - `playbooks/<section>.md` gets appended to its hub when there is one
 - `route.json`: the BM25F index over name, aliases (absorbed duplicates), description and body, plus a short doc per leaf (`n` name, `p` path, `s` section, `u` subsection, `h` hub, `l` Latin, `m` merged count)
@@ -67,6 +67,29 @@ undo takes out exactly those keys and folders and drops containers it created, s
 4. speaks only when the top score is 13 or more and at least 2 prompt terms matched. then it prints one line naming the skill, its hub and its path, and a close second if it scored within 80%
 
 the hook is fail open: any error and it prints nothing, so a broken index never blocks a prompt
+
+## learn
+
+`lib/learn.mjs` streams `~/.claude/projects/**/*.jsonl` and splits each session into turns, one typed prompt and everything up to the next. subagent records, slash commands that arent skills, and hook or task notices are skipped. per turn it keeps the prompt's stems, the hook's guess (from the `hook_additional_context` attachment) and which skills got used (`Skill` calls and Reads of a `SKILL.md`, resolved to leaf names)
+
+- **hook score**: named, followed, ignored, and quiet while a skill got used
+- **replay**: every prompt is scored once on today's index, then thresholds 5 to 40 are swept over those numbers. a new threshold is only suggested with 10+ real hits behind it, and only if it keeps 90% of today's hits with fewer misfires
+- **aliases**: words from prompts that led to a skill the index didnt rank first, at least twice and owned by at most 2 skills. theyre learned on the older 80% of turns and checked on the newest 20%. if top-3 hits drop, none are kept. kept ones go into `learned.json` and the alias field of the index on the next build
+- a cache keyed on file mtime and size holds stems and skill names only
+
+## density
+
+a confident route also needs `matched terms / prompt terms >= minCoverage` (0.3) and `score / prompt terms >= minDensity` (1). without it a long brief scores high on a few common words
+
+## conflicts
+
+`lib/conflicts.mjs` queries the index with each leaf's own name and description. two leaves in the same subsection that each score the other at 65%+ of their own score are rivals, as long as their names share half their words once pack prefixes (ecc, gsd, core and so on) are dropped, or they score 90%+. the suggested winner is English, used more, has no `-2` style suffix and the shorter name. chains like `x`, `x-2`, `x-4` are grouped so each has one winner
+
+`prefer` in config.json maps loser to winner. on build the loser leaves the index and its name becomes an alias of the winner, and `rivals.json` lists losers by path and name for the PreToolUse hook, which adds one line when a loser is about to load via Skill or Read
+
+## lint and budget
+
+`lib/lint.mjs` checks each canonical leaf: body over 2,500 tokens (chars / 4), description missing, under 60 chars, over 1,536 or without a "use when" style cue. the budget is `skillListingBudgetFraction` (default 1%) of `contextWindow`. hub descriptions get `(budget × 0.9 − pinned skills) / hubs` chars each, between 250 and 1,000
 
 ## refresh
 

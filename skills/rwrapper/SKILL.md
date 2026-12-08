@@ -2,7 +2,7 @@
 name: rwrapper
 description: Manage the rwrapper skill tree - build, inspect, apply, undo, evaluate or refresh it.
 disable-model-invocation: true
-argument-hint: "[doctor|build|apply|undo|tree|explain <skill>|route <prompt>|eval|config]"
+argument-hint: "[doctor|learn|lint|conflicts|prefer|tree|explain <skill>|route <prompt>|eval|config|apply|undo]"
 ---
 
 Run the rwrapper CLI for the user and report its output briefly. All of it is local and makes no model calls.
@@ -16,6 +16,9 @@ Run the rwrapper CLI for the user and report its output briefly. All of it is lo
 - `tree [section]`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" tree [section]` and show it as is.
 - `explain <skill>`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" explain <skill>` and say in one line where the skill sits and why.
 - `config`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" config`. To change a value, edit the file it names (keys: minScore, pins, ignore, nearDuplicate, website, hook) after the user says what they want, then run build.
+- `learn`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" learn` and summarise the hook score, aliases and suggestion in 3 lines. Only run `learn --apply` after the user says yes, it writes learned.json and may change minScore.
+- `lint`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" lint` and give the counts and the budget line.
+- `conflicts`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" conflicts` and show the top pairs. Run `prefer <winner> <loser>` or `prefer --suggested` only when the user picks.
 - Questions about the tree: if graphify is installed, run `graphify query "<question>" --graph ~/.claude/rwrapper/graph.json`; otherwise Read `~/.claude/rwrapper/tree/index.md`.
 
 Never Read whole hub or tree files to answer a question that one of these commands answers.

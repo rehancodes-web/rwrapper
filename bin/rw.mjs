@@ -3,15 +3,19 @@
 import { homedir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, readdirSync, unlinkSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { scanAll, skillRoots } from '../lib/scan.mjs';
 import { analyze, loadUsage, pinsFromClaudeMd } from '../lib/analyze.mjs';
 import { compile } from '../lib/compile.mjs';
+import { SECTIONS } from '../lib/taxonomy.mjs';
 import { propose, apply, undo, listingChars } from '../lib/settings.mjs';
 import { runHook, route, loadRoute } from '../lib/route.mjs';
 import { evaluate } from '../lib/eval.mjs';
 import { loadConfig, configPath, writeDefaultConfig, ignored } from '../lib/config.mjs';
+import { learn } from '../lib/learn.mjs';
+import { lintSkills, budget, RULES } from '../lib/lint.mjs';
+import { findConflicts, rivalsIndex, runRivalHook, suggestedPrefer } from '../lib/conflicts.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
@@ -19,7 +23,7 @@ const argv = process.argv.slice(2);
 const cmd = argv[0] && !argv[0].startsWith('--') ? argv.shift() : (argv.includes('--version') || argv.includes('-v') ? 'version' : 'help');
 const flag = (n) => argv.includes('--' + n);
 const opt = (n, d) => { const i = argv.indexOf('--' + n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
-const VALUED = new Set(['--home', '--out', '--settings']);
+const VALUED = new Set(['--home', '--out', '--settings', '--days', '--min']);
 const positional = argv.filter((a, i) => !a.startsWith('--') && !VALUED.has(argv[i - 1]));
 
 const HOME = opt('home', process.env.RWRAPPER_USER_HOME || homedir());
@@ -52,7 +56,21 @@ async function build() {
   const a = analyze(recs, { usage, merged, pins, nearDup: cfg.nearDuplicate });
   mkdirSync(OUT, { recursive: true });
   const mergedCounts = Object.fromEntries(Object.entries(merged).map(([n, s]) => [n, s.length]));
-  const { hubs } = compile(a, { out: OUT, home: HOME, root: ROOT, mergedCounts });
+  // same-job rivals the user ranked: the loser leaves the router, its name becomes an alias of the winner
+  for (const [loser, winner] of Object.entries(cfg.prefer)) {
+    const W = a.leaves.find((r) => r.name === winner);
+    if (!W || !a.leaves.some((r) => r.name === loser)) continue;
+    a.leaves = a.leaves.filter((r) => r.name !== loser);
+    W.alts = [...(W.alts || []), loser];
+  }
+  // size hub descriptions so hubs + pinned skills fit the listing budget, with 10% to spare
+  const fraction = budget(SETTINGS, 0).fraction;
+  const hubNamesPre = SECTIONS.length + 1; // + rmisc
+  const pinChars = listingChars(recs, (r) => a.pins.includes(r.name) && !r.flags.dmi);
+  const target = Math.floor(cfg.contextWindow * fraction * 4 * 0.9);
+  const hubDescChars = Math.max(250, Math.min(1000, Math.floor((target - pinChars) / hubNamesPre) - 20));
+  const learned = existsSync(join(OUT, 'learned.json')) ? JSON.parse(readFileSync(join(OUT, 'learned.json'), 'utf8')).aliases || {} : {};
+  const { hubs } = compile(a, { out: OUT, home: HOME, root: ROOT, mergedCounts, learned, hubDescChars });
   const proposal = propose(a, hubs);
   writeFileSync(join(OUT, 'settings.proposed.json'), JSON.stringify(proposal, null, 2));
   const hubNames = new Set(hubs.map((h) => h.name));
@@ -69,6 +87,11 @@ async function build() {
     install: recs.filter((r) => r.installFrom).map((r) => ({ n: r.folder, from: r.installFrom })),
   };
   writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(stats, null, 2));
+  const rt0 = JSON.parse(readFileSync(join(OUT, 'route.json'), 'utf8'));
+  const fullDocs = { docs: [...rt0.docs, ...recs.filter((r) => cfg.prefer[r.name]).map((r) => ({ n: r.name, p: r.file.replace(/\\/g, '/') }))] };
+  const rivals = rivalsIndex(fullDocs, cfg.prefer);
+  if (Object.keys(rivals).length) writeFileSync(join(OUT, 'rivals.json'), JSON.stringify(rivals));
+  else if (existsSync(join(OUT, 'rivals.json'))) unlinkSync(join(OUT, 'rivals.json'));
   if (extra.length) writeFileSync(join(OUT, 'with-website'), '');
   return { stats, a, hubs };
 }
@@ -111,6 +134,11 @@ inspect
   route "<prompt>"            show what the router would suggest for a prompt
   eval [--json]               offline routing eval against a names-only baseline
   config                      show the config file path and the values in use
+  learn [--days 90] [--apply] score the hook on your own past sessions, learn aliases, suggest a threshold
+  lint [--all]                oversized skills, cut or vague descriptions, and the listing budget
+  conflicts [--all]           same-job skills worded differently that compete for the same prompts
+  prefer <winner> <loser>     pick which of two rivals wins (loser leaves the router, a hook warns if it loads)
+  prefer --suggested [--min .85]  take every suggested winner at that score or above
 
 build
   build [--with-website]      scan, dedupe, classify, compile hubs + tree (touches nothing else)
@@ -129,6 +157,37 @@ env
   RWRAPPER_USER_HOME          same as --home
 
 docs: https://github.com/rehancodes-web/rwrapper`;
+
+function printLearn(r, cur) {
+  const pct = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '-');
+  console.log(`rwrapper learn: ${r.turns} prompts in ${r.files} sessions from the last ${r.days} days, ${r.withSkill} of them used a skill`);
+  if (!r.turns) return console.log('  no sessions found yet. use Claude Code for a while and run this again');
+  console.log(`
+the hook so far`);
+  console.log(`  named a skill on ${r.hook.routed} prompts: followed ${r.hook.followed} (${pct(r.hook.followed, r.hook.routed)}), ignored ${r.hook.ignored}`);
+  console.log(`  stayed quiet while a skill got used anyway: ${r.hook.missed}`);
+  const c = r.replay.current, s = r.replay.suggested;
+  console.log(`
+replaying your prompts on today's index`);
+  console.log(`  minScore ${cur}: ${c.tp} right, ${c.fp} with no skill used after (${pct(c.tp, c.tp + c.fp)} used), ${c.quiet} quiet when a skill was used`);
+  if (r.replay.evidence.hits < r.replay.evidence.needed) console.log(`  not enough evidence to retune yet: ${r.replay.evidence.hits} prompts where the hook would name the skill you then used, ${r.replay.evidence.needed} needed`);
+  else console.log(`  minScore ${s.t}: ${s.tp} right, ${s.fp} wrong (${pct(s.tp, s.tp + s.fp)} right)${s.t === cur ? '  ← already the best' : '  ← suggested'}`);
+  console.log(`
+aliases (your words for skills the index missed)`);
+  console.log(`  ${r.aliasCount} words for ${Object.keys(r.aliases).length} skills${Object.keys(r.aliases).length ? ': ' + Object.entries(r.aliases).slice(0, 5).map(([n, t]) => `${n} ← ${t.slice(0, 4).join(' ')}`).join(' · ') : ''}`);
+  if (r.holdout.n) console.log(`  checked on your newest ${r.holdout.n} prompts that used a skill: right skill in the top 3 went ${r.holdout.before} → ${r.holdout.after}${r.holdout.kept ? '' : ', so none are kept'}`);
+  console.log(`
+usage`);
+  console.log(`  ${r.usedSkills} skills used, ${r.neverUsed} never. most used: ${r.top.map(([n, k]) => `${n} ${k}`).join(', ')}`);
+  if (r.unusedPins.length) console.log(`  listed every session but not used in ${r.days} days: ${r.unusedPins.slice(0, 15).join(', ')}${r.unusedPins.length > 15 ? ` +${r.unusedPins.length - 15}` : ''}`);
+}
+
+function printBudget(b, win = 200000) {
+  const k = (n) => (n / 1000).toFixed(1) + 'k';
+  console.log(`  listing budget (${b.fraction * 100}% of context${b.set ? ', from settings.json' : ', the default'}): ` +
+    b.windows.map((w) => `${k(w.budget)} tokens on a ${w.window / 1000}k window${w.fits ? '' : ' (over, some descriptions get cut)'}${w.window === win ? ' ← yours' : ''}`).join(' · ') +
+    ` · yours after apply ~${k(b.listingTokens)}`);
+}
 
 function need(file, what) {
   if (!existsSync(join(OUT, file))) { console.error(`rwrapper: no ${what} yet, run \`rwrapper build\` first`); process.exit(1); }
@@ -204,6 +263,7 @@ switch (cmd) {
     const c = config();
     console.log(`  config: ${existsSync(configPath(OUT)) ? configPath(OUT) : 'defaults'} · hook ${c.hook ? 'on' : 'off'} · min score ${Number(process.env.RWRAPPER_MIN_SCORE) || c.minScore}${s.ignored ? ` · ${s.ignored} ignored` : ''}`);
     if (s.version && s.version !== VERSION) console.log(`  built by ${s.version}, running ${VERSION}: run \`rwrapper build\``);
+    printBudget(budget(SETTINGS, s.listing.afterTokens), c.contextWindow);
     console.log(`  state: ${existsSync(join(OUT, 'state.json')) ? 'APPLIED' : 'not applied'}`);
     break;
   }
@@ -238,6 +298,49 @@ switch (cmd) {
     break;
   }
   case 'route-hook': await runHook(OUT); break;
+  case 'rival-hook': await runRivalHook(OUT); break;
+  case 'conflicts': {
+    const { a } = await build();
+    const pairs = findConflicts(a, loadRoute(OUT));
+    if (flag('json')) { console.log(JSON.stringify(pairs, null, 2)); break; }
+    const prefer = config().prefer;
+    const open = pairs.filter((p) => !prefer[p.a] && !prefer[p.b]);
+    console.log(`rwrapper conflicts: ${pairs.length} pairs of same-job skills, ${pairs.length - open.length} already decided`);
+    for (const p of open.slice(0, flag('all') ? open.length : 20)) console.log(`  ${p.score.toFixed(2)}  ${p.a.padEnd(36)} vs  ${p.b.padEnd(36)} ${p.section} › ${p.sub}`);
+    if (open.length) console.log(`\nor take every suggestion at 0.85+ in one go: rwrapper prefer --suggested`);
+    if (open.length) console.log(`
+the left one is the suggested winner (English, used more, no -2 style suffix). keep it with:
+  rwrapper prefer ${open[0].a} ${open[0].b}`);
+    break;
+  }
+  case 'prefer': {
+    if (flag('suggested')) {
+      const min = Number(opt('min', 0.85));
+      const { a } = await build();
+      const pick = suggestedPrefer(findConflicts(a, loadRoute(OUT)), min);
+      const cf = configPath(OUT);
+      const raw = existsSync(cf) ? JSON.parse(readFileSync(cf, 'utf8').replace(/^\uFEFF/, '')) : {};
+      const before = Object.keys(raw.prefer || {}).length;
+      raw.prefer = { ...pick, ...(raw.prefer || {}) }; // your own picks win
+      writeFileSync(cf, JSON.stringify(raw, null, 2) + '\n');
+      await build();
+      console.log(`took ${Object.keys(raw.prefer).length - before} suggested winners at score ${min}+, they are in "prefer" in ${cf}. losers leave the router and stay in the / menu`);
+      break;
+    }
+    const [winner, loser] = positional;
+    if (!winner || !loser || winner === loser) { console.error('usage: rwrapper prefer <winner> <loser>'); process.exit(1); }
+    const rt = need('route.json', 'index');
+    const known = new Set([...rt.docs.map((d) => d.n), ...Object.keys(config().prefer)]);
+    for (const n of [winner, loser]) if (!known.has(n)) { console.error(`rwrapper: no skill called "${n}"`); process.exit(1); }
+    const cf = configPath(OUT);
+    const raw = existsSync(cf) ? JSON.parse(readFileSync(cf, 'utf8').replace(/^\uFEFF/, '')) : {};
+    raw.prefer = { ...(raw.prefer || {}), [loser]: winner };
+    delete raw.prefer[winner];
+    writeFileSync(cf, JSON.stringify(raw, null, 2) + '\n');
+    await build();
+    console.log(`${winner} now wins over ${loser}. ${loser} is out of the router, and a hook will flag it if it gets loaded. undo by removing it from "prefer" in ${cf}`);
+    break;
+  }
   case 'route': {
     if (!positional.length) { console.error('usage: rwrapper route "<prompt>"'); process.exit(1); }
     need('route.json', 'index');
@@ -247,6 +350,40 @@ switch (cmd) {
     break;
   }
   case 'explain': explain(positional[0]); break;
+  case 'lint': {
+    const { a, stats } = await build();
+    const found = lintSkills(a.leaves);
+    if (flag('json')) { console.log(JSON.stringify({ skills: a.leaves.length, found, budget: budget(SETTINGS, stats.listing.afterTokens) }, null, 2)); break; }
+    const by = (id) => found.filter((f) => f.issues.includes(id)).length;
+    console.log(`rwrapper lint: ${a.leaves.length} skills checked, ${found.length} with something to fix`);
+    for (const [id, r] of Object.entries(RULES)) if (by(id)) console.log(`  ${String(by(id)).padStart(5)}  ${r.text}`);
+    const show = found.sort((x, y) => y.issues.length - x.issues.length || y.body - x.body).slice(0, flag('all') ? found.length : 15);
+    if (show.length) console.log(`
+${flag('all') ? 'all' : 'worst ' + show.length}:`);
+    for (const f of show) console.log(`  ${f.n.padEnd(40)} ${String(f.body).padStart(6)} tok  ${f.issues.join(', ')}`);
+    console.log('');
+    printBudget(budget(SETTINGS, stats.listing.afterTokens), config().contextWindow);
+    break;
+  }
+  case 'learn': {
+    need('route.json', 'index');
+    const days = Number(opt('days', 90)) || 90;
+    const cfg = config();
+    const cur = Number(process.env.RWRAPPER_MIN_SCORE) || cfg.minScore;
+    const manifest = existsSync(join(OUT, 'manifest.json')) ? JSON.parse(readFileSync(join(OUT, 'manifest.json'), 'utf8')) : null;
+    const r = await learn({ home: HOME, out: OUT, rt: loadRoute(OUT), manifest, days, currentMin: cur, minCoverage: cfg.minCoverage, minDensity: cfg.minDensity });
+    if (flag('json')) { console.log(JSON.stringify({ ...r, replay: { current: r.replay.current, suggested: r.replay.suggested, evidence: r.replay.evidence } }, null, 2)); }
+    else printLearn(r, cur);
+    if (flag('apply')) {
+      writeFileSync(join(OUT, 'learned.json'), JSON.stringify({ version: 1, learnedAt: new Date().toISOString(), days, aliases: r.aliases }, null, 2));
+      const cf = configPath(OUT);
+      const raw = existsSync(cf) ? JSON.parse(readFileSync(cf, 'utf8').replace(/^\uFEFF/, '')) : {};
+      if (r.replay.suggested.t !== cur) { raw.minScore = r.replay.suggested.t; writeFileSync(cf, JSON.stringify(raw, null, 2) + '\n'); }
+      await build();
+      console.log(`\napplied: ${r.aliasCount} aliases written to learned.json${raw.minScore === r.replay.suggested.t ? `, minScore set to ${raw.minScore}` : ', minScore left as is'}, tree rebuilt. undo with: rm ${join(OUT, 'learned.json')}`);
+    } else if (r.turns && !flag('json')) console.log('\nnothing written. run `rwrapper learn --apply` to save the aliases and the threshold');
+    break;
+  }
   case 'tree': tree(positional[0]); break;
   case 'config': {
     const c = config(); delete c.warnings;
