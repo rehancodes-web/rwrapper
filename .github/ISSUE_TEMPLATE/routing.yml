@@ -1,0 +1,24 @@
+name: wrong skill picked
+description: the hook named the wrong skill, or stayed quiet when it should not have
+labels: [routing]
+body:
+  - type: textarea
+    id: prompt
+    attributes:
+      label: the prompt
+    validations:
+      required: true
+  - type: input
+    id: want
+    attributes:
+      label: the skill that should have won
+    validations:
+      required: true
+  - type: textarea
+    id: route
+    attributes:
+      label: rwrapper route output
+      description: run `rwrapper route "<the prompt>"`
+      render: text
+    validations:
+      required: true

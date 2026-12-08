@@ -1,0 +1,132 @@
+{
+    "raccessibility":  [
+                           "accessibility",
+                           "frontend-a11y",
+                           "ecc-accessibility-2"
+                       ],
+    "ranalytics":  [
+                       "analytics",
+                       "conversion-tracking"
+                   ],
+    "rantislop":  [
+                      "break-ui",
+                      "design-is",
+                      "emil-design-eng",
+                      "frontend-design",
+                      "make-interfaces-feel-better",
+                      "web-design-guidelines",
+                      "ecc-make-interfaces-feel-better"
+                  ],
+    "rbrand":  [
+                   "brand",
+                   "brand-discovery",
+                   "brand-voice",
+                   "ecc-brand-voice-3"
+               ],
+    "rcodereview":  [
+                        "code-review",
+                        "code-review-and-quality",
+                        "code-simplification"
+                    ],
+    "rcopy":  [
+                  "copy-editing",
+                  "copywriting",
+                  "humanizer"
+              ],
+    "rcro":  [
+                 "ab-testing",
+                 "cro",
+                 "marketing-psychology",
+                 "popups",
+                 "signup"
+             ],
+    "rdeploy":  [
+                    "canary-watch",
+                    "ci-cd-and-automation",
+                    "deployment-patterns",
+                    "shipping-and-launch",
+                    "ecc-canary-watch-2"
+                ],
+    "rdesignsystem":  [
+                          "design-system",
+                          "pick-ui-library",
+                          "tailwind-design-system",
+                          "theme-factory",
+                          "visual-style",
+                          "ecc-design-system-2"
+                      ],
+    "rdiscovery":  [
+
+                   ],
+    "rfrontend":  [
+                      "frontend-patterns",
+                      "frontend-ui-engineering",
+                      "react-patterns",
+                      "vercel-composition-patterns"
+                  ],
+    "rimagery":  [
+                     "flux-best-practices",
+                     "image"
+                 ],
+    "rlegal":  [
+                   "cookie-consent",
+                   "privacy-policy",
+                   "terms-of-service",
+                   "third-party-cookies"
+               ],
+    "rmetadata":  [
+                      "fixing-metadata",
+                      "web-asset-generator"
+                  ],
+    "rmotion":  [
+                    "animate",
+                    "animated-component-libraries",
+                    "animation-performance",
+                    "animation-vocabulary",
+                    "apple-design",
+                    "awwwards-animations",
+                    "charles-ux-animation",
+                    "emil-design-eng",
+                    "find-animation-opportunities",
+                    "framer-motion",
+                    "gsap-core",
+                    "gsap-performance",
+                    "gsap-plugins",
+                    "gsap-react",
+                    "gsap-scrolltrigger",
+                    "gsap-timeline",
+                    "improve-animations",
+                    "lottie-bodymovin",
+                    "review-animations"
+                ],
+    "rperformance":  [
+                         "performance-optimization",
+                         "react-performance",
+                         "vercel-react-best-practices"
+                     ],
+    "rsecurity":  [
+                      "security-and-hardening",
+                      "security-review"
+                  ],
+    "rseo":  [
+                 "ai-seo",
+                 "programmatic-seo",
+                 "schema",
+                 "seo",
+                 "seo-audit",
+                 "site-architecture"
+             ],
+    "rtypography":  [
+                        "typography-expert"
+                    ],
+    "rwebqa":  [
+                   "browser-qa",
+                   "browser-testing-with-devtools",
+                   "click-path-audit",
+                   "e2e-testing",
+                   "playwright-mcp",
+                   "webapp-testing",
+                   "ecc-browser-qa-2",
+                   "ecc-click-path-audit-2"
+               ]
+}

@@ -1,0 +1,39 @@
+name: bug
+description: something broke or gave the wrong result
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: what happened
+      description: what you ran, what you expected and what you got
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: rwrapper doctor output
+      description: run `rwrapper doctor` (or `/rwrapper doctor` in a session) and paste it here
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: versions
+      description: output of `rwrapper --version`, `node --version` and `claude --version`
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: os
+      options: [windows, macos, linux, wsl]
+    validations:
+      required: true
+  - type: textarea
+    id: route
+    attributes:
+      label: for a wrong route
+      description: the prompt, `rwrapper route "<prompt>"` output, and which skill should have won
+      render: text

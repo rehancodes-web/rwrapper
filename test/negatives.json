@@ -1,0 +1,22 @@
+[
+    "raise the hook confidence threshold",
+    "update the readme with the plugin install steps and push",
+    "update the plugin",
+    "Yes, push 0.1.2",
+    "Yes, install it",
+    "Yes, apply it",
+    "thanks that worked",
+    "ok continue",
+    "can you explain what you just did",
+    "fix the typo in line 3",
+    "looks good, commit it",
+    "what did you change in the last commit",
+    "run the tests again",
+    "make it shorter",
+    "why did that fail",
+    "start the test",
+    "try again with the other option",
+    "push it to github",
+    "undo that change",
+    "show me the diff"
+]

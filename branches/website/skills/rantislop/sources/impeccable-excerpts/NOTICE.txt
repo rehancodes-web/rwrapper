@@ -1,0 +1,1 @@
+﻿impeccable by pbakaus, Apache License 2.0. These reference files are copied unchanged from impeccable v4.9.1. The full skill (with its detector and live tooling) stays installed separately as 'impeccable'.

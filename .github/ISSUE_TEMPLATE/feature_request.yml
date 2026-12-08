@@ -1,0 +1,20 @@
+name: feature
+description: something rwrapper should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: the problem
+      description: what is hard or slow right now
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: what would fix it
+  - type: input
+    id: size
+    attributes:
+      label: how many skills you have
+      description: the number from `rwrapper doctor`

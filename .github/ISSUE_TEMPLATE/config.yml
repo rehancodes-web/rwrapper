@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: question or idea
+    url: https://github.com/rehancodes-web/rwrapper/discussions
+    about: ask in discussions, issues are for bugs and feature requests
+  - name: security problem
+    url: https://github.com/rehancodes-web/rwrapper/security/advisories/new
+    about: report it privately, not in a public issue

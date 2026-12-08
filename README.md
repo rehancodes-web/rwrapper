@@ -1,0 +1,254 @@
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="rwrapper" width="420">
+</p>
+
+<p align="center">
+  <a href="https://github.com/rehancodes-web/rwrapper/actions/workflows/ci.yml"><img src="https://github.com/rehancodes-web/rwrapper/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
+  <a href="https://www.npmjs.com/package/rwrapper"><img src="https://img.shields.io/npm/v/rwrapper?color=e8613a" alt="npm"></a>
+  <img src="https://img.shields.io/badge/node-%E2%89%A518.17-2f6fde" alt="node 18.17+">
+  <img src="https://img.shields.io/badge/dependencies-0-22c55e" alt="zero dependencies">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-94a3b8" alt="MIT"></a>
+</p>
+
+<p align="center">
+  <b>a skill tree for Claude Code, so the right skill gets used when you have hundreds or thousands installed</b>
+</p>
+
+<p align="center">
+  English · <a href="docs/translations/README.zh-CN.md">简体中文</a> · <a href="docs/translations/README.ja-JP.md">日本語</a> · <a href="docs/translations/README.ko-KR.md">한국어</a> · <a href="docs/translations/README.es-ES.md">Español</a> · <a href="docs/translations/README.pt-BR.md">Português</a> · <a href="docs/translations/README.de-DE.md">Deutsch</a>
+</p>
+
+---
+
+i had 1,985 skills installed and most of them never got used. the skill listing only gets about 1% of the context window, so with that many skills nearly every description gets cut and Claude is left guessing from names
+
+rwrapper sorts every installed skill into a tree and lists one hub skill per section, like `rwebsite`, `rcode`, `rmedia` and `rtokens`. everything else stays in the / menu but out of the always-on listing. when a hub gets used it points at the right skill file and that one gets read, and a prompt hook names the likely skill before Claude even starts
+
+plain Node, zero dependencies, and building or routing never calls a model so it costs no tokens
+
+## get started
+
+```
+npx rwrapper install
+```
+
+that builds the tree, backs up `settings.json`, applies it and adds the Claude Code plugin for the prompt hook. start a new session after
+
+or as a plugin first, from inside Claude Code
+
+```
+/plugin marketplace add rehancodes-web/rwrapper
+/plugin install rwrapper@rwrapper
+/rwrapper apply
+```
+
+`/rwrapper apply` shows what will change and asks before it touches anything
+
+to take it all off: `npx rwrapper uninstall`
+
+## see it in action
+
+<p align="center">
+  <img src="docs/assets/demo.svg" alt="rwrapper build, route and explain in a terminal" width="720">
+</p>
+
+no skills of your own to spare? `npm run demo` builds a tree from the 35 made up skills in [`examples/`](examples/) without touching `~/.claude`
+
+## numbers on my machine
+
+- 1,985 skills scanned in 3.8s the first time and 1.1s after that from the cache
+- 384 exact duplicates and 230 near duplicates found, and 125 skills folded into the website r-skills
+- 1,262 skills left, sorted into 11 hubs
+- listing goes from about 122k tokens of names and descriptions down to about 2.9k
+- router gets the right skill in the top 3 on 84% of the test prompts and the right hub on 91%, names alone get 59%
+- hook fires on 0 of 20 chatty prompts like "thanks" or "push it"
+- a new session started at 28k to 33k tokens of context instead of 74.6k
+
+```mermaid
+xychart-beta
+    title "skill listing loaded every session (k tokens)"
+    x-axis ["before", "after rwrapper"]
+    y-axis "k tokens" 0 --> 130
+    bar [121.7, 2.9]
+```
+
+```mermaid
+xychart-beta
+    title "right skill in the top 3, 32 test prompts (%)"
+    x-axis ["names only", "rwrapper router"]
+    y-axis "%" 0 --> 100
+    bar [59, 84]
+```
+
+full breakdown and the known misses in [docs/BENCHMARKS.md](docs/BENCHMARKS.md)
+
+## what it does
+
+- **finds duplicates**: sha1 for exact copies and MinHash with LSH for near copies, so 6 translated or renamed copies of one skill become 1
+- **sorts everything**: 10 sections and about 90 subsections, pack prefixes like `gsd-` decide first, and whatever fits nowhere gets clustered into `rmisc`
+- **writes hub skills**: each hub description is picked to cover as many of its skills as it can in under 1,000 chars, small subsections go inline and big ones get their own tree file
+- **hides the leaves**: `apply` sets them to `user-invocable-only`, so theyre still in the / menu but out of the listing
+- **routes prompts**: a hook scores every prompt against the whole index and adds one line naming the skill, only when the match is strong
+- **keeps itself current**: on session start it checks if a skill was added or changed and rebuilds in the background
+- **exports a graph**: `~/.claude/rwrapper/graph.json` works with [graphify](https://github.com/Graphify-Labs/graphify) so the tree can be queried
+
+skills that need their frontmatter to work (`context: fork`, `hooks`, `agent`) stay listed, and so do skills named in `~/.claude/CLAUDE.md`, ones used 3+ times and anything you pin. `disable-model-invocation` skills are left alone
+
+## the tree
+
+one listed hub per section, the number is how many skills sit under it
+
+```mermaid
+flowchart LR
+    root(("rwrapper<br/>1,985 skills"))
+    root --> web["rwebsite · 106"]
+    root --> code["rcode · 358"]
+    root --> wf["rworkflow · 173"]
+    root --> ag["ragents · 161"]
+    root --> media["rmedia · 113"]
+    root --> biz["rbusiness · 88"]
+    root --> grow["rgrowth · 75"]
+    root --> tok["rtokens · 59"]
+    root --> docs["rdocs · 47"]
+    root --> res["rresearch · 43"]
+    root --> misc["rmisc · 39"]
+    web --> motion["motion"] --> rmotion["rmotion<br/>(merges 19)"]
+    web --> seo["SEO"] --> rseo["rseo<br/>(merges 6)"]
+    web --> legal["cookies and legal"] --> rlegal["rlegal"]
+    code --> devops["deploy and CI"] --> docker["docker-patterns"]
+    tok --> ctx["context"] --> compact["strategic-compact"]
+```
+
+`rwrapper tree` prints yours, `rwrapper tree web` lists one section down to the skills
+
+## how a prompt finds its skill
+
+```mermaid
+sequenceDiagram
+    participant U as prompt
+    participant H as route hook
+    participant C as Claude
+    participant S as skill files
+    U->>H: "add a cookie banner for EU visitors"
+    H->>H: BM25 over every skill, no model call
+    alt score 13 or more
+        H->>C: one line, rlegal + its path
+        C->>S: Read rlegal/SKILL.md
+    else weak match
+        H-->>C: nothing added
+        C->>S: Skill rwebsite, then Read the matching row's path
+    end
+```
+
+13 came from scoring 32 real tasks against 20 chatty and meta prompts: the meta ones top out near 12 and real tasks mostly score 14 to 38. how every stage works is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+
+## website branch
+
+`branches/website/skills` has 20 combined website skills i put together from the ones i had (rmotion, rantislop, rseo, rcopy, raccessibility, rmetadata, rlegal and the rest) plus a form validation skill. `install` adds them next to the hubs and the tree lists them instead of the skills they merged. `playbooks/web.md` gets added to the `rwebsite` hub as an 18 step order for building a whole site
+
+where an r-skill builds on someone elses skill that came without a license, it points at `~/.claude/skills/<name>` instead of bundling a copy, and works fine without it
+
+## commands
+
+| command | what it does |
+|---|---|
+| `rwrapper install` | build with the website branch, apply, add the plugin |
+| `rwrapper uninstall` | undo everything and remove the plugin |
+| `rwrapper apply` | install hubs, hide leaves, add Read rules. running it again re-syncs |
+| `rwrapper undo` | put `settings.json` and skills back exactly as they were |
+| `rwrapper doctor` | what the build found, what apply would change, whats applied |
+| `rwrapper tree [section]` | print the tree |
+| `rwrapper explain <skill>` | where a skill sits, what it duplicates or merged into |
+| `rwrapper route "<prompt>"` | what the router would pick for a prompt |
+| `rwrapper eval` | router vs names only on the test prompts |
+| `rwrapper config` | config path and the values in use |
+| `rwrapper build` | build the tree only, touches nothing else |
+
+`rw` works as a short name. inside a session every one of these is `/rwrapper <command>`
+
+options: `--home <dir>`, `--out <dir>`, `--settings <file>`, `--version`. `install` and `uninstall` take `--no-plugin` to skip the plugin step
+
+## configuration
+
+all optional, in `~/.claude/rwrapper/config.json` (`install` writes one with the defaults)
+
+```json
+{
+  "minScore": 13,
+  "pins": ["my-deploy-skill"],
+  "ignore": ["work-*", "secret-skill"],
+  "nearDuplicate": 0.62,
+  "website": false,
+  "hook": true
+}
+```
+
+| key | default | what it does |
+|---|---|---|
+| `minScore` | 13 | how strong a match has to be before the hook says anything. lower talks more |
+| `pins` | `[]` | skills that always stay in the listing |
+| `ignore` | `[]` | skills rwrapper never hides or moves, `prefix-*` matches a prefix |
+| `nearDuplicate` | 0.62 | MinHash similarity for near copies, 0.3 to 0.95 |
+| `website` | false | include the website branch on every build |
+| `hook` | true | false turns the prompt hook off without removing the plugin |
+
+`~/.claude/rwrapper/pins.txt` still works too, one name per line. run `rwrapper build` after changing either
+
+## environment variables
+
+| variable | what it does |
+|---|---|
+| `RWRAPPER_MIN_SCORE` | hook threshold, beats `config.json` |
+| `RWRAPPER_HOME` | where the tree is written, same as `--out` |
+| `RWRAPPER_USER_HOME` | home folder to read `.claude` from, same as `--home` |
+
+## privacy
+
+everything runs on your machine. no network calls, no telemetry, no model calls, no API keys. it reads skill files and `~/.claude.json` for use counts and writes inside `~/.claude/rwrapper`. `apply` is the only thing that changes `settings.json` and it backs it up first. details in [SECURITY.md](SECURITY.md)
+
+## troubleshooting
+
+- **listing looks the same after apply**: start a new session, the listing is read at session start
+- **hook never says anything**: check `rwrapper doctor` shows `hook on`, then try `rwrapper route "<your prompt>"`. if the top score is under 13 the hook stays quiet on purpose. a small library scores lower, try `"minScore": 8`
+- **hook says too much**: raise `minScore`
+- **a skill i use got hidden**: add it to `pins` and run `rwrapper apply` again, or call it from the / menu since its still there
+- **wrong section**: `rwrapper explain <skill>` shows why, and a [routing issue](https://github.com/rehancodes-web/rwrapper/issues/new/choose) with the output helps fix the taxonomy
+- **`claude plugin update` says already latest**: run `claude plugin marketplace update rwrapper` first
+- **want it all gone**: `rwrapper uninstall`, or restore any backup from `~/.claude/rwrapper/backups/`
+
+## faq
+
+**does it delete or edit my skills?**
+no. it only writes to `~/.claude/rwrapper`, copies its own hubs into `~/.claude/skills` and adds keys to `settings.json` that `undo` takes back out
+
+**can i still call a hidden skill by name?**
+yes, `user-invocable-only` keeps it in the / menu. it just isnt in the listing the model reads every turn
+
+**does it cost tokens to build?**
+no, scanning, deduping, sorting and routing are all plain Node. the hook adds about 40 tokens on a routed prompt and 0 otherwise
+
+**what if the hook picks wrong?**
+the line tells Claude to follow it only if it fits, and in testing the wrong guesses got ignored. a strong match is needed before it says anything at all
+
+**does it work with plugin skills?**
+yes, skills from every installed plugin get scanned and sorted with your own
+
+**i only have 50 skills, is it worth it?**
+probably not. it starts paying off once descriptions get cut from the listing, which is somewhere past a couple hundred skills
+
+## from source
+
+```
+git clone https://github.com/rehancodes-web/rwrapper
+cd rwrapper
+node bin/rw.mjs install
+node --test test/rw.test.mjs
+```
+
+## contributing
+
+prs welcome, especially new test prompts the router gets wrong. see [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [CHANGELOG.md](CHANGELOG.md)
+
+## license
+
+rwrapper is MIT. a few skills inside `branches/website` are other peoples work under their own licenses, kept next to them and listed in [NOTICE](NOTICE)

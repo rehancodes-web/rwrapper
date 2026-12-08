@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 120" role="img" aria-label="rwrapper">
+  <style>
+    .l{stroke:#7c8aa5;stroke-width:3;fill:none;stroke-linecap:round}
+    .n{fill:#e8613a}.h{fill:#2f6fde}.s{fill:#94a3b8}
+    .t{font:700 54px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#1f2937}
+    @media (prefers-color-scheme:dark){.t{fill:#f3f4f6}.l{stroke:#64748b}}
+  </style>
+  <path class="l" d="M30 60 L62 32 M30 60 L62 60 M30 60 L62 88 M62 32 L92 20 M62 32 L92 40 M62 88 L92 80 M62 88 L92 100"/>
+  <circle class="n" cx="30" cy="60" r="10"/>
+  <circle class="h" cx="62" cy="32" r="7"/><circle class="h" cx="62" cy="60" r="7"/><circle class="h" cx="62" cy="88" r="7"/>
+  <circle class="s" cx="92" cy="20" r="4.5"/><circle class="s" cx="92" cy="40" r="4.5"/><circle class="s" cx="92" cy="80" r="4.5"/><circle class="s" cx="92" cy="100" r="4.5"/>
+  <text class="t" x="118" y="78">rwrapper</text>
+</svg>

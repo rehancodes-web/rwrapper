@@ -1,0 +1,52 @@
+{
+  "name": "rwrapper",
+  "version": "0.2.0",
+  "description": "Sorts every installed Claude Code skill into a tree of hub skills, hides the leaves from the always-on listing and routes each prompt to the right skill locally. Zero dependencies, no model calls.",
+  "type": "module",
+  "bin": {
+    "rwrapper": "bin/rw.mjs",
+    "rw": "bin/rw.mjs"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "hooks/",
+    "skills/",
+    "playbooks/",
+    "branches/",
+    ".claude-plugin/",
+    "test/prompts.json",
+    "test/negatives.json",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "test": "node --test test/rw.test.mjs",
+    "check": "node scripts/check.mjs",
+    "demo": "node bin/rw.mjs build --home examples/demo-home --out examples/demo-home/.claude/rwrapper && node bin/rw.mjs tree --home examples/demo-home --out examples/demo-home/.claude/rwrapper"
+  },
+  "keywords": [
+    "claude-code",
+    "claude-code-plugin",
+    "skills",
+    "agent-skills",
+    "routing",
+    "bm25",
+    "minhash",
+    "context-window",
+    "tokens",
+    "knowledge-graph"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rehancodes-web/rwrapper.git"
+  },
+  "homepage": "https://github.com/rehancodes-web/rwrapper#readme",
+  "bugs": {
+    "url": "https://github.com/rehancodes-web/rwrapper/issues"
+  },
+  "author": "rehancodes-web",
+  "license": "MIT"
+}

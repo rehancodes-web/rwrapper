@@ -1,0 +1,89 @@
+# architecture
+
+rwrapper is about 1,300 lines of plain Node with no dependencies. building the tree and routing a prompt never call a model
+
+```mermaid
+flowchart LR
+    A["SKILL.md files<br/>~/.claude/skills + plugins"] --> B["scan<br/>lib/scan.mjs"]
+    B --> C["analyze<br/>lib/analyze.mjs"]
+    C --> D["compile<br/>lib/compile.mjs"]
+    D --> H["hubs/*/SKILL.md"]
+    D --> T["tree/*.md"]
+    D --> R["route.json"]
+    D --> G["graph.json"]
+    D --> P["settings.proposed.json"]
+    P --> S["apply / undo<br/>lib/settings.mjs"]
+    R --> K["prompt hook<br/>lib/route.mjs"]
+```
+
+## scan
+
+`lib/scan.mjs` lists every `SKILL.md` under `~/.claude/skills` and under each installed plugin's `skills/` folder (from `~/.claude/plugins/installed_plugins.json`). the parsing is spread over up to 8 worker threads (`lib/scan-worker.mjs`)
+
+each record keeps the name, description, a normalized body hash (sha1), a MinHash signature over word 3-shingles, the tokens for search, whether the text is mostly Latin script, and the frontmatter flags that matter (`disable-model-invocation`, `context: fork`, `hooks`, `agent`, `allowed-tools`)
+
+`cache.json` keys on path + mtime + size, so a rebuild only reparses what changed. `CACHE_VERSION` gets bumped when the record shape or the tokenizer changes
+
+## analyze
+
+`lib/analyze.mjs` in order
+
+1. **exact duplicates**: same body hash. one canonical copy wins on a score of English first, then use count, then no `-2` style suffix, then not from a pack prefix, then shorter name
+2. **near duplicates**: LSH with 16 bands of 4 over the 64 hash signature finds candidate pairs, each pair is checked with the real similarity, and pairs at 0.62 or more get joined with union find. same canonical rule
+3. **merged skills**: `branches/website/merged.json` says which skills each website r-skill replaces
+4. **placement**: each leaf is scored against the 10 sections and ~90 subsections in `lib/taxonomy.mjs` with idf weighted keyword hits (name 4, description 2, body 0.35). pack prefixes like `gsd-` or `openmontage-` decide the section first
+5. **leftovers** that match nothing go through average link agglomerative clustering (Lance-Williams updates) into labelled groups under `rmisc`
+6. **pins**: skills named in `~/.claude/CLAUDE.md`, used 3+ times, in `pins.txt` or `config.json`, or whose frontmatter needs them listed (`context: fork`, `hooks`, `agent`)
+
+## compile
+
+`lib/compile.mjs` writes
+
+- one hub `SKILL.md` per section. its description is picked by greedy max coverage, the keyword that covers the most not yet covered skills goes next, until 1,000 chars. candidate keywords have to be taxonomy words or show up in 2+ skill names, which keeps junk out
+- subsections with 8 skills or fewer go inline in the hub as a table, bigger ones get `tree/<section>-<sub>.md`
+- `playbooks/<section>.md` gets appended to its hub when there is one
+- `route.json`: the BM25F index over name, aliases (absorbed duplicates), description and body, plus a short doc per leaf (`n` name, `p` path, `s` section, `u` subsection, `h` hub, `l` Latin, `m` merged count)
+- `graph.json` in networkx node-link format with `contains`, `duplicate_of`, `near_duplicate_of`, `merged_into` and `similar_to` edges, so graphify can query it
+
+## apply and undo
+
+`lib/settings.mjs` is the only code that writes `settings.json`
+
+- backs up `settings.json` to `~/.claude/rwrapper/backups/`
+- sets every hidden leaf to `"user-invocable-only"` in `skillOverrides`, which keeps it in the / menu but takes it out of the listing the model sees
+- adds three read only rules: `Read(~/.claude/skills/**)`, `Read(~/.claude/plugins/cache/**)`, `Read(~/.claude/rwrapper/**)`
+- copies the hubs (and website r-skills) into `~/.claude/skills`
+- writes `state.json` with every key it added and whether `skillOverrides`, `permissions` and `permissions.allow` existed before
+
+undo takes out exactly those keys and folders and drops containers it created, so settings come back the same as before. skills the user had already overridden are left as they were
+
+## routing
+
+`lib/route.mjs` runs as a UserPromptSubmit hook
+
+1. skips `/` commands, subagent reports and task notifications
+2. tokenizes and stems the prompt. a long word the index has never seen falls back to its longest known prefix (so "dockerfile" finds "docker")
+3. BM25F over the whole index, then priors: non-English skills ×0.8, r-skills +4% per absorbed source up to 8
+4. speaks only when the top score is 13 or more and at least 2 prompt terms matched. then it prints one line naming the skill, its hub and its path, and a close second if it scored within 80%
+
+the hook is fail open: any error and it prints nothing, so a broken index never blocks a prompt
+
+## refresh
+
+the SessionStart hook compares mtimes of skill folders with `manifest.json`. if something is newer it starts a detached background build and returns right away
+
+## files
+
+```
+~/.claude/rwrapper/
+  config.json            optional settings
+  manifest.json          stats from the last build
+  cache.json             scan cache
+  route.json             router index
+  graph.json             tree as a graph
+  settings.proposed.json what apply would write
+  state.json             what apply did write (only while applied)
+  hubs/                  built hub skills
+  tree/                  subsection files
+  backups/               settings.json copies
+```

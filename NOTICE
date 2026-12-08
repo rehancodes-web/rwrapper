@@ -1,0 +1,23 @@
+rwrapper
+Copyright (c) 2026 rehancodes-web, MIT (see LICENSE)
+
+The website branch bundles a few third-party skill files. Each keeps its own
+license file next to it, and none of them are covered by rwrapper's MIT license.
+
+branches/website/skills/rantislop/sources/frontend-design        Anthropic, Apache-2.0
+branches/website/skills/rantislop/sources/impeccable-excerpts    pbakaus/impeccable v4.9.1, Apache-2.0
+branches/website/skills/rdesignsystem/sources/theme-factory      Anthropic, Apache-2.0
+branches/website/skills/rwebqa/sources/webapp-testing            Anthropic, Apache-2.0
+branches/website/skills/rcopy/sources/humanizer                  (c) 2025 Siqi Chen, MIT
+branches/website/skills/rlegal/sources/cookie-consent            (c) 2017-2026 David Dias, MIT
+branches/website/skills/rlegal/sources/privacy-policy            thedaviddias/Front-End-Checklist, MIT
+branches/website/skills/rlegal/sources/terms-of-service          thedaviddias/Front-End-Checklist, MIT
+branches/website/skills/rlegal/sources/third-party-cookies       thedaviddias/Front-End-Checklist, MIT
+branches/website/skills/rmetadata/sources/fixing-metadata        popey/claude-code-skills, MIT
+branches/website/skills/rmetadata/sources/web-asset-generator    (c) 2025 Web Asset Generator Contributors, MIT
+branches/website/skills/rtypography/sources/typography-expert    (c) 2025 Erich Owens, MIT
+branches/website/skills/form-validation-architect                (c) 2025 Erich Owens, MIT
+
+Skills the r-skills mention but do not bundle are listed in
+branches/website/external-sources.json. They are read from ~/.claude/skills
+only when the user already has them installed.

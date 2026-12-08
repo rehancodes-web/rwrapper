@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-label="terminal showing rwrapper build and route">
+  <style>
+    .bg{fill:#0f172a}.bar{fill:#1e293b}
+    text{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:#cbd5e1;white-space:pre}
+    .p{fill:#22c55e}.c{fill:#f8fafc}.d{fill:#64748b}.a{fill:#f59e0b}.b{fill:#60a5fa}
+  </style>
+  <rect class="bg" width="760" height="330" rx="10"/>
+  <rect class="bar" width="760" height="30" rx="10"/><rect class="bar" y="20" width="760" height="10"/>
+  <circle cx="20" cy="15" r="5" fill="#ef4444"/><circle cx="38" cy="15" r="5" fill="#f59e0b"/><circle cx="56" cy="15" r="5" fill="#22c55e"/>
+  <text x="20" y="58"><tspan class="p">$</tspan><tspan class="c"> rwrapper build</tspan></text>
+  <text x="20" y="80">rwrapper build: 1985 skills in 1124 ms (1985 from cache)</text>
+  <text x="20" y="100" class="d">  exact dups 384 · near dups 230 · merged into r-skills 125</text>
+  <text x="20" y="120">  tree: 11 hubs → 1262 canonical leaves</text>
+  <text x="20" y="140">  skill listing: <tspan class="a">~121.7k</tspan> tokens → <tspan class="p">~2.9k</tspan> tokens</text>
+  <text x="20" y="176"><tspan class="p">$</tspan><tspan class="c"> rwrapper route "add a cookie banner for EU visitors"</tspan></text>
+  <text x="20" y="198"> 15.15  <tspan class="b">rlegal</tspan>                             rwebsite › legal</text>
+  <text x="20" y="218" class="d">  9.31  banner-design                      rwebsite › styles</text>
+  <text x="20" y="254"><tspan class="p">$</tspan><tspan class="c"> rwrapper explain ecc-docker-patterns-4</tspan></text>
+  <text x="20" y="276">  section   code</text>
+  <text x="20" y="296">  status    <tspan class="a">near duplicate of docker-patterns</tspan>, not routed to directly</text>
+</svg>

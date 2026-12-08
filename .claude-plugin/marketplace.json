@@ -1,0 +1,7 @@
+{
+  "name": "rwrapper",
+  "owner": { "name": "rehancodes-web" },
+  "plugins": [
+    { "name": "rwrapper", "source": "./", "description": "A branching tree over all your skills, so the right one gets used and the listing stops eating context." }
+  ]
+}
