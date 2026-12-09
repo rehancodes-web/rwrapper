@@ -9,7 +9,7 @@ Claude Code reserva solo un 1% del contexto para la lista de skills. Con muchas 
 ## Empezar
 
 ```
-npx rwrapper install
+npx @rehancodes-web/rwrapper install
 ```
 
 ```
@@ -18,7 +18,7 @@ npx rwrapper install
 /rwrapper apply
 ```
 
-`npx rwrapper uninstall`
+`npx @rehancodes-web/rwrapper uninstall`
 
 ## Resultados en la máquina del autor
 

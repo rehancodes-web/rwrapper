@@ -9,7 +9,7 @@ Claude Code のスキル一覧に割り当てられるのはコンテキスト�
 ## はじめに
 
 ```
-npx rwrapper install
+npx @rehancodes-web/rwrapper install
 ```
 
 ```
@@ -18,7 +18,7 @@ npx rwrapper install
 /rwrapper apply
 ```
 
-`npx rwrapper uninstall`
+`npx @rehancodes-web/rwrapper uninstall`
 
 ## 作者の環境での結果
 

@@ -2,6 +2,11 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.4.1 · 2026-12-09
+
+- the npm package is now `@rehancodes-web/rwrapper` since npm turned down `rwrapper` as too close to an existing `r-wrapper`. install with `npx @rehancodes-web/rwrapper install` or `npm i -g @rehancodes-web/rwrapper`, the commands are still `rwrapper` and `rw`
+- nothing else changed
+
 ## 0.4.0 · 2026-12-09
 
 - every build now runs a local safety scan over each skill folder, SKILL.md plus scripts and reference files, up to 200 files a skill. high findings are prompt injection lines, bidi and tag unicode, downloads from a bare ip or paste host piped into a shell, request-catcher urls like webhook.site and secrets read and sent in one command

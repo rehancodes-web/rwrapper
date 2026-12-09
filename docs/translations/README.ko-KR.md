@@ -9,7 +9,7 @@ Claude Code의 스킬 목록에는 컨텍스트의 약 1%만 할당됩니다. �
 ## 시작하기
 
 ```
-npx rwrapper install
+npx @rehancodes-web/rwrapper install
 ```
 
 ```
@@ -18,7 +18,7 @@ npx rwrapper install
 /rwrapper apply
 ```
 
-`npx rwrapper uninstall`
+`npx @rehancodes-web/rwrapper uninstall`
 
 ## 제작자 환경에서의 수치
 

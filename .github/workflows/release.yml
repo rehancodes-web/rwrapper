@@ -48,5 +48,5 @@ jobs:
             exit 0
           fi
           v="${TAG#v}"
-          if npm view "rwrapper@$v" version > /dev/null 2>&1; then echo "rwrapper@$v already on npm"; exit 0; fi
+          if npm view "@rehancodes-web/rwrapper@$v" version > /dev/null 2>&1; then echo "@rehancodes-web/rwrapper@$v already on npm"; exit 0; fi
           npm publish --provenance --access public

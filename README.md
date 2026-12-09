@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/rehancodes-web/rwrapper/actions/workflows/ci.yml"><img src="https://github.com/rehancodes-web/rwrapper/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
-  <a href="https://www.npmjs.com/package/rwrapper"><img src="https://img.shields.io/npm/v/rwrapper?color=e8613a" alt="npm"></a>
+  <a href="https://www.npmjs.com/package/@rehancodes-web/rwrapper"><img src="https://img.shields.io/npm/v/@rehancodes-web/rwrapper?color=e8613a" alt="npm"></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A518.17-2f6fde" alt="node 18.17+">
   <img src="https://img.shields.io/badge/dependencies-0-22c55e" alt="zero dependencies">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-94a3b8" alt="MIT"></a>
@@ -29,7 +29,7 @@ plain Node, zero dependencies, and building or routing never calls a model so it
 ## get started
 
 ```
-npx rwrapper install
+npx @rehancodes-web/rwrapper install
 ```
 
 that builds the tree, backs up `settings.json`, applies it and adds the Claude Code plugin for the prompt hook. start a new session after
@@ -44,7 +44,7 @@ or as a plugin first, from inside Claude Code
 
 `/rwrapper apply` shows what will change and asks before it touches anything
 
-to take it all off: `npx rwrapper uninstall`
+to take it all off: `npx @rehancodes-web/rwrapper uninstall`
 
 ## see it in action
 

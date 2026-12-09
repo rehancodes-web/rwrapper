@@ -9,7 +9,7 @@ Claude Code 只给技能列表大约 1% 的上下文。技能一多，描述几�
 ## 快速开始
 
 ```
-npx rwrapper install
+npx @rehancodes-web/rwrapper install
 ```
 
 ```
@@ -18,7 +18,7 @@ npx rwrapper install
 /rwrapper apply
 ```
 
-`npx rwrapper uninstall`
+`npx @rehancodes-web/rwrapper uninstall`
 
 ## 在作者的机器上
 
