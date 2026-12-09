@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rehancodes-web/rwrapper/actions/workflows/ci.yml"><img src="https://github.com/rehancodes-web/rwrapper/actions/workflows/ci.yml/badge.svg?branch=main&event=push" alt="ci"></a>
+  <a href="https://github.com/rehancodes-web/rwrapper/actions/workflows/ci.yml"><img src="https://github.com/rehancodes-web/rwrapper/actions/workflows/ci.yml/badge.svg?branch=main" alt="ci"></a>
   <a href="https://www.npmjs.com/package/@rehancodes-web/rwrapper"><img src="https://img.shields.io/npm/v/@rehancodes-web/rwrapper?color=e8613a" alt="npm"></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A518.17-2f6fde" alt="node 18.17+">
   <img src="https://img.shields.io/badge/dependencies-0-22c55e" alt="zero dependencies">
