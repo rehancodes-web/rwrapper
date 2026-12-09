@@ -46,6 +46,8 @@ or as a plugin first, from inside Claude Code
 
 to take it all off: `npx @rehancodes-web/rwrapper uninstall`
 
+since 0.4.2 every npm release is published by the [release workflow](.github/workflows/release.yml) through trusted publishing, so there's no npm token anywhere and each version has a provenance link back to the github build that made it. you can check it on the npm page or with `npm audit signatures`
+
 ## see it in action
 
 <p align="center">
