@@ -1,6 +1,6 @@
 {
   "name": "rwrapper",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Sorts every installed skill into a branching tree of hub skills, hides the leaves from the always-on listing, and routes each prompt to the right skill locally with BM25. No model calls to build or route.",
   "author": { "name": "rehancodes-web" },
   "license": "MIT",

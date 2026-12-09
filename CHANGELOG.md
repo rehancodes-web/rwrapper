@@ -2,6 +2,11 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.4.2 · 2026-12-09
+
+- tags now publish to npm straight from the release workflow with trusted publishing, no npm token stored anywhere, and each version gets a provenance link back to the github build
+- RELEASING.md has the npm trust command in case it ever needs redoing
+
 ## 0.4.1 · 2026-12-09
 
 - the npm package is now `@rehancodes-web/rwrapper` since npm turned down `rwrapper` as too close to an existing `r-wrapper`. install with `npx @rehancodes-web/rwrapper install` or `npm i -g @rehancodes-web/rwrapper`, the commands are still `rwrapper` and `rw`

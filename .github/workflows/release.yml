@@ -26,7 +26,7 @@ jobs:
           ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
       - run: node scripts/check.mjs
       - run: node --test test/rw.test.mjs
@@ -39,14 +39,11 @@ jobs:
         run: gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: npm new enough for trusted publishing
+        run: npm install -g npm@^11.21.0 && npm --version
       - name: publish to npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # no token: npm trusts this workflow (release.yml, environment npm) through GitHub OIDC and adds provenance
         run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::warning::no NPM_TOKEN secret, skipped npm. add it and rerun this workflow with tag $TAG"
-            exit 0
-          fi
           v="${TAG#v}"
           if npm view "@rehancodes-web/rwrapper@$v" version > /dev/null 2>&1; then echo "@rehancodes-web/rwrapper@$v already on npm"; exit 0; fi
-          npm publish --provenance --access public
+          npm publish --access public
