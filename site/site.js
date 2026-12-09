@@ -155,6 +155,7 @@
     { p: 'my docker container keeps restarting, write a healthcheck', hits: [['docker-patterns', 16.77], ['ecc-docker-patterns-5', 15.62], ['homelab-pihole-dns', 8.43]] },
     { p: 'cut my token usage, the context fills up too fast', hits: [['rtokens', 11.31], ['headroom', 10.76], ['token-card', 10.13]] },
   ];
+  window.RW_DEMO = DEMO;
   const promptsEl = $('#prompts'), hook = $('#hook');
   DEMO.forEach((d, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = d.p;

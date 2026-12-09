@@ -32,6 +32,7 @@
 </script>
 <script src="data.js" defer></script>
 <script src="site.js" defer></script>
+<script src="graph.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -43,6 +44,7 @@
       <span>rwrapper</span>
     </a>
     <nav aria-label="Sections">
+      <a href="#how">how it works</a>
       <a href="#tree">the tree</a>
       <a href="#proof">numbers</a>
       <a href="#built">how this page was built</a>
@@ -78,6 +80,25 @@
         <div class="strip on"><span class="s-n">~1.8k tokens</span><span class="s-l">11 hubs with rwrapper</span><span class="s-bar"><i data-w="1.5"></i></span></div>
       </div>
       <p class="fine">drawn to scale. on the author's machine 384 exact copies and 230 near copies got merged, and a new session started at 28k to 33k tokens instead of 74.6k</p>
+    </div>
+  </section>
+
+  <section class="how" id="how" aria-labelledby="g-h">
+    <div class="wrap">
+      <h2 id="g-h">what it does to your library</h2>
+      <p class="intro">every dot is one skill on the author's machine, and every line is a real link from the graph rwrapper builds. drag to turn it</p>
+      <div class="how-in">
+        <ol class="g-steps" id="g-steps">
+          <li><button type="button" aria-current="step"><span class="g-t">it reads every skill</span><span class="g-d">names, descriptions and folders of all 1,985 skills, read on your machine with no model calls</span></button></li>
+          <li><button type="button"><span class="g-t">it folds the copies</span><span class="g-d">384 exact and 230 near copies fold into the skill they copy, found with sha1 and MinHash</span></button></li>
+          <li><button type="button"><span class="g-t">it grows the tree</span><span class="g-d">11 hubs, 90 sections and 1,262 skills. Claude only sees the 11 hubs up front</span></button></li>
+          <li><button type="button"><span class="g-t">it routes each prompt</span><span class="g-d">a hook scores the prompt with BM25 on every turn and names the one skill worth reading</span></button></li>
+        </ol>
+        <figure class="g-frame">
+          <canvas id="g-canvas" aria-hidden="true"></canvas>
+          <figcaption><span id="g-readout" aria-live="polite"></span><button type="button" id="g-pause" aria-pressed="false">pause</button></figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 

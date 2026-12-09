@@ -90,6 +90,32 @@ section + section { border-top: 1px solid var(--line); }
 .strip.on .s-bar i { background: var(--orange); min-width: 6px; }
 @media (max-width: 640px) { .strip { grid-template-columns: 1fr; } .s-bar { grid-column: 1; grid-row: 3; margin-top: 10px; } }
 
+/* how it works: stepper beside a framed dot graph */
+.how-in { margin-top: 48px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, 4vw, 64px); align-items: center; }
+.g-steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.g-steps li + li { border-top: 1px solid var(--line); }
+.g-steps button { display: grid; gap: 8px; width: 100%; padding: 18px 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.g-t { justify-self: start; padding: 2px 8px; margin-left: -8px; border-radius: 4px; font-weight: 700; font-stretch: 108%; font-size: var(--t-2); letter-spacing: -0.02em; line-height: 1.2; color: #a3abb8; transition: color .2s ease, background-color .2s ease; }
+.g-d { display: none; color: var(--muted); max-width: 42ch; }
+.g-steps button:hover .g-t { color: var(--muted); }
+.g-steps button[aria-current="step"] .g-t { background: var(--ink); color: #fff; }
+.g-steps button[aria-current="step"] .g-d { display: block; }
+.g-frame { position: relative; margin: 0; padding: 18px; }
+.g-frame::before, .g-frame::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: 1.5px solid var(--ink);
+  -webkit-mask: conic-gradient(at 22px 22px, transparent 75%, #000 0) 0 0 / calc(100% - 22px) calc(100% - 22px);
+          mask: conic-gradient(at 22px 22px, transparent 75%, #000 0) 0 0 / calc(100% - 22px) calc(100% - 22px); }
+.g-frame::after { display: none; }
+#g-canvas { display: block; width: 100%; aspect-ratio: 1 / 0.86; cursor: grab; touch-action: pan-y; }
+#g-canvas:active { cursor: grabbing; }
+.g-frame figcaption { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 40px; padding-inline: 4px; font: 400 12.5px/1.5 var(--mono); color: var(--muted); }
+#g-pause { flex: none; min-height: 36px; min-width: 64px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: 600 13px/1 var(--sans); cursor: pointer; }
+#g-pause:hover { border-color: var(--muted); }
+@media (max-width: 900px) {
+  .how-in { grid-template-columns: minmax(0, 1fr); }
+  .g-frame { order: -1; }
+  #g-canvas { aspect-ratio: 1 / 1; }
+}
+
 /* tree explorer */
 .prompts { margin-top: 40px; display: flex; flex-wrap: wrap; gap: 10px; }
 .prompts button { min-height: 44px; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: 500 15px/1.3 var(--sans); cursor: pointer; text-align: left; transition: border-color .15s ease, background-color .15s ease, transform .14s var(--ease-out); }
