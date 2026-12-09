@@ -22,7 +22,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#eef1f4">
+<meta name="theme-color" content="#fbfbfa">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,400..900&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -33,6 +33,7 @@
 <script src="data.js" defer></script>
 <script src="site.js" defer></script>
 <script src="graph.js" defer></script>
+<script src="hero-graph.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -45,8 +46,8 @@
     </a>
     <nav aria-label="Sections">
       <a href="#how">how it works</a>
+      <a href="#faq">faq</a>
       <a href="#tree">the tree</a>
-      <a href="#proof">numbers</a>
       <a href="#built">how this page was built</a>
       <a class="gh" href="https://github.com/rehancodes-web/rwrapper">GitHub</a>
     </nav>
@@ -56,18 +57,39 @@
 <main id="main">
 
   <section class="hero" aria-labelledby="hero-h">
-    <div class="wall" id="wall" aria-hidden="true"></div>
     <div class="wrap hero-in">
+      <p class="pill">free · MIT · zero dependencies · runs on your machine</p>
       <h1 id="hero-h">1,985 skills installed. <span>Claude reads 11.</span></h1>
-      <p class="lede">rwrapper sorts every skill you have into 11 hub skills, hides the rest from the listing Claude loads every session and points each prompt at the right one. it runs on your machine with no model calls</p>
+      <p class="lede">rwrapper sorts every skill you have into 11 hub skills, hides the rest from the listing Claude loads every session and points each prompt at the right one</p>
       <div class="cta">
         <button class="cmd" type="button" data-copy="npx @rehancodes-web/rwrapper install">
           <span class="cmd-t"><span class="p" aria-hidden="true">$</span> npx @rehancodes&#8209;web/<wbr>rwrapper install</span>
           <span class="cmd-b">copy</span>
         </button>
-        <a class="link" href="#tree">watch a prompt find its skill</a>
+        <a class="ghost" href="https://github.com/rehancodes-web/rwrapper">view on GitHub</a>
       </div>
-      <p class="tally" aria-live="polite"><b id="tally-n">1,985</b> <span id="tally-l">skills in the listing</span></p>
+    </div>
+    <div class="wrap">
+      <figure class="app" aria-label="The author's skill tree as an interactive graph">
+        <div class="app-bar">
+          <span class="app-title"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="22" cy="50" r="13" fill="#e8613a"/><circle cx="54" cy="24" r="9" fill="#111"/><circle cx="54" cy="50" r="9" fill="#111"/><circle cx="54" cy="76" r="9" fill="#111"/><circle cx="82" cy="16" r="6" fill="#9a9a9a"/><circle cx="82" cy="34" r="6" fill="#9a9a9a"/><circle cx="82" cy="68" r="6" fill="#9a9a9a"/><circle cx="82" cy="86" r="6" fill="#9a9a9a"/></svg>skill tree</span>
+          <label class="sr" for="hg-hub">Show a hub</label>
+          <select id="hg-hub"><option value="-1">all 11 hubs</option></select>
+          <label class="sr" for="hg-search">Find a skill</label>
+          <input id="hg-search" type="search" placeholder="find a skill, try seo" autocomplete="off" spellcheck="false">
+          <button type="button" id="hg-reset">re-sort</button>
+        </div>
+        <canvas id="hg-canvas" aria-hidden="true"></canvas>
+        <figcaption id="hg-status" aria-live="polite"></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="mess" aria-labelledby="m-h">
+    <div class="wrap mess-in">
+      <h2 id="m-h">your skills don't need <s>deleting</s>. they need a <mark>tree</mark></h2>
+      <p class="intro">every pack you install adds more names to one flat list, and Claude has to pick from all of them on every prompt. rwrapper keeps every skill and gives the list a shape, so Claude reads 11 hubs and walks down from there</p>
+      <svg class="tangle" id="tangle" viewBox="0 0 1000 300" role="img" aria-label="A tangled line that comes out as eleven straight branches, one per hub"></svg>
     </div>
   </section>
 
@@ -179,13 +201,27 @@
 
   <section class="built" id="built" aria-labelledby="b-h">
     <div class="wrap">
-      <h2 id="b-h">this page was built from one prompt, with rwrapper</h2>
-      <p class="intro">the prompt went to Claude Code with rwrapper installed. Claude loaded the rwebsite hub, which turned it into an 18 step playbook, and read each skill it named before writing anything. the brief came from the prompt before it in the same session</p>
+      <h2 id="b-h">this page started from one prompt, with rwrapper</h2>
+      <p class="intro">the prompt went to Claude Code with rwrapper installed. Claude loaded the rwebsite hub, which turned it into an 18 step playbook, and read each skill it named before writing anything. the brief came from the prompt before it in the same session. three later prompts deployed it, added the graphs and gave it this lighter look</p>
       <blockquote class="said">
         <p>discard it completely<br>build a new website using the skill</p>
       </blockquote>
       <ol class="route" id="route"></ol>
       <p class="fine">21 skills read for this build, counting the rwebsite hub, out of 1,985 installed</p>
+    </div>
+  </section>
+
+  <section class="faq" id="faq" aria-labelledby="f-h">
+    <div class="wrap faq-in">
+      <h2 id="f-h">questions people ask first</h2>
+      <div class="qs">
+        <details><summary>what is rwrapper?</summary><p>a Claude Code plugin that sorts every installed skill into 11 hub skills, hides the rest from the listing Claude loads each session and routes each prompt to the skill that fits</p></details>
+        <details><summary>does it delete my skills?</summary><p>no. hidden skills are set to user-invocable-only, so they're out of the listing and still in your / menu. apply backs up settings.json first and undo puts it back exactly</p></details>
+        <details><summary>does anything leave my machine?</summary><p>no. there are no model calls, no API keys and no network requests. sorting, dedupe and routing are plain code with zero dependencies</p></details>
+        <details><summary>what does it cost in tokens?</summary><p>building the tree costs nothing. the listing Claude loads goes from about 122k tokens to about 1.8k, and the hook adds one short line when it finds a strong match</p></details>
+        <details><summary>what if it points at the wrong skill?</summary><p>the hook names a likely skill and a close second, and Claude reads it and decides. on a weak match it says nothing. conflicts and prefer settle skills that keep stealing each other's prompts</p></details>
+        <details><summary>how do I take it off?</summary><p>run <code>npx @rehancodes-web/rwrapper uninstall</code>. it takes out only the keys it added</p></details>
+      </div>
     </div>
   </section>
 

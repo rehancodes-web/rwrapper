@@ -9,53 +9,35 @@
   const top = $('.top');
   addEventListener('scroll', () => top.classList.toggle('scrolled', scrollY > 8), { passive: true });
 
-  /* ---------- hero: the listing as a wall of every real skill name ---------- */
-  // storyboard (rare tier, about 2.3s): 0-900ms wall reveals top down, 1200ms everything but the hubs dims, the tally changes
-  const wall = $('#wall');
-  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const names = RW.all.map((a) => a[0]);
-  for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
-  const frag = document.createDocumentFragment();
-  for (const n of names) { const s = document.createElement('span'); s.textContent = n; frag.append(s, ' '); }
-  wall.append(frag);
-
-  // the 11 hub labels sit on top of 11 names the visitor can see. the names underneath
-  // are only hidden, never replaced, so the wall never reflows
-  const labels = RW.hubs.map((h) => { const s = document.createElement('span'); s.className = 'h'; s.textContent = h.name; return s; });
-  let hidden = [];
-  function placeHubs() {
-    hidden.forEach((s) => s.classList.remove('gone')); hidden = [];
-    labels.forEach((l) => l.remove());
-    const box = wall.getBoundingClientRect(), mobile = innerWidth <= 820;
-    const seen = [...wall.children].filter((s) => {
-      const rs = s.getClientRects();
-      if (rs.length !== 1) return false; // skip names broken across lines
-      const r = rs[0];
-      if (r.bottom > box.bottom - 12 || r.top < box.top + 8) return false;
-      return mobile ? r.top > box.bottom - 190 : r.left > box.left + box.width * 0.66 && r.right < box.right - 40;
+  /* ---------- the tangle: one messy line that comes out as 11 branches, drawn when seen ---------- */
+  const tg = document.getElementById('tangle');
+  if (tg) {
+    const NS = 'http://www.w3.org/2000/svg';
+    let s2 = 21; const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;
+    // a wobbly line in, then loops around a knot centred at (430,150)
+    let d = 'M10 170 C 90 120, 150 220, 230 160 S 330 120, 380 150';
+    let px = 380, py = 150;
+    for (let i = 0; i < 16; i++) {
+      const a = r2() * Math.PI * 2, rad = 30 + r2() * 46;
+      const x = 430 + Math.cos(a) * rad, y = 150 + Math.sin(a) * rad * 0.8;
+      const c1x = px + (r2() - 0.5) * 120, c1y = py + (r2() - 0.5) * 120, c2x = x + (r2() - 0.5) * 120, c2y = y + (r2() - 0.5) * 120;
+      d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${x.toFixed(1)} ${y.toFixed(1)}`;
+      px = x; py = y;
+    }
+    d += ` C ${px + 40} ${py}, 520 150, 560 150`;
+    const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+    const knot = mk('path', { d, class: 'tg-line' }); tg.append(knot);
+    RW.hubs.forEach((h, i) => {
+      const y = 22 + i * (256 / 10);
+      const br = mk('path', { d: `M560 150 C 640 150, 660 ${y}, 760 ${y} L 860 ${y}`, class: 'tg-line tg-br' });
+      br.style.transitionDelay = (1.1 + i * 0.05) + 's';
+      const t = mk('text', { x: 872, y: y + 4, class: 'tg-t' }); t.textContent = h.name;
+      t.style.transitionDelay = (1.6 + i * 0.05) + 's';
+      tg.append(br, t);
     });
-    if (seen.length < 11) return;
-    const step = seen.length / 11;
-    labels.forEach((l, i) => {
-      const s = seen[Math.floor(i * step + step / 2)], r = s.getBoundingClientRect();
-      s.classList.add('gone'); hidden.push(s);
-      l.style.left = (r.left - box.left) + 'px'; l.style.top = (r.top - box.top) + 'px';
-      wall.append(l);
-    });
+    tg.querySelectorAll('.tg-line').forEach((p) => { const len = p.getTotalLength(); p.style.strokeDasharray = len; p.style.strokeDashoffset = reduce ? 0 : len; });
+    new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { tg.classList.add('drawn'); tg.querySelectorAll('.tg-line').forEach((p) => (p.style.strokeDashoffset = 0)); o.disconnect(); } }, { threshold: 0.4 }).observe(tg);
   }
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(placeHubs, 150); });
-  const tallyN = $('#tally-n'), tallyL = $('#tally-l');
-  function sort() {
-    wall.classList.add('sorted');
-    tallyN.textContent = '11 hubs';
-    tallyL.textContent = 'is what Claude reads up front, about 1.8k tokens instead of 122k';
-  }
-  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
-    placeHubs();
-    if (reduce) { sort(); return; }
-    wall.classList.add('reveal');
-    setTimeout(sort, 1200);
-  });
 
   /* ---------- bars grow once when seen ---------- */
   const grow = new IntersectionObserver((es) => {

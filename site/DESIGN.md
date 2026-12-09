@@ -54,3 +54,9 @@ Spacing is on a 4px base. Radius: 8 for chips, 14 for panels, 999 for pills. Sha
   - 1400ms: hub names light up and the counter changes
 - **Everything else:** CSS transitions under 300ms for UI, and bars that grow once when seen.
 - **Reduced motion:** the end state is shown with no movement.
+
+## Revision, 9 Dec 2026: lighter look
+- Taken as loose inspiration from getgraphify.com, with no shared assets, copy or layout: a centred hero over a live product window, a tangle-to-branches line drawing, one strike and marker line, and an FAQ.
+- Paper is now near-white #fbfbfa, ink #111, lines #e3e3e0. Orange stays for the root, the install button's hover and search hits.
+- Headings are Mona Sans 560 at normal width instead of 800 wide.
+- The name wall hero was replaced by `hero-graph.js`: a force layout of the root, 11 hubs and 90 sections, with the 1,262 skills placed around their section. It has a hub filter, skill search and draggable nodes.
