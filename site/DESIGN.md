@@ -60,3 +60,7 @@ Spacing is on a 4px base. Radius: 8 for chips, 14 for panels, 999 for pills. Sha
 - Paper is now near-white #fbfbfa, ink #111, lines #e3e3e0. Orange stays for the root, the install button's hover and search hits.
 - Headings are Mona Sans 560 at normal width instead of 800 wide.
 - The name wall hero was replaced by `hero-graph.js`: a force layout of the root, 11 hubs and 90 sections, with the 1,262 skills placed around their section. It has a hub filter, skill search and draggable nodes.
+
+## Revision, 9 Dec 2026: own look
+- The getgraphify.com-style parts came out: the centred hero with a pill over a product window, the strike-and-marker statement with the tangle drawing, the pastel feature cards, the dark closing band with the giant wordmark, and the labels above headings.
+- In their place: a split hero where a live panel types a real prompt and walks root → hub → section → skill to the hook line Claude sees, and a wall of all 1,950 public skill names that a switch collapses to the 11 hubs.

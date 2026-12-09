@@ -33,7 +33,6 @@
 <script src="data.js?v=1ba9027" defer></script>
 <script src="site.js?v=1ba9027" defer></script>
 <script src="graph.js?v=1ba9027" defer></script>
-<script src="hero-graph.js?v=1ba9027" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -58,56 +57,52 @@
 
   <section class="hero" aria-labelledby="hero-h">
     <div class="wrap hero-in">
-      <p class="pill">free · MIT · zero dependencies · runs on your machine</p>
-      <h1 id="hero-h">1,985 skills installed. <span>Claude reads 11.</span></h1>
-      <p class="lede">rwrapper sorts every skill you have into 11 hub skills, hides the rest from the listing Claude loads every session and points each prompt at the right one</p>
-      <div class="cta">
-        <button class="cmd" type="button" data-copy="npx @rehancodes-web/rwrapper install">
-          <span class="cmd-t"><span class="p" aria-hidden="true">$</span> npx @rehancodes&#8209;web/<wbr>rwrapper install</span>
-          <span class="cmd-b">copy</span>
-        </button>
-        <a class="ghost" href="https://github.com/rehancodes-web/rwrapper">view on GitHub</a>
-      </div>
-    </div>
-    <div class="wrap">
-      <figure class="app" aria-label="The author's skill tree as an interactive graph">
-        <div class="app-bar">
-          <span class="app-title"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="22" cy="50" r="13" fill="#e8613a"/><circle cx="54" cy="24" r="9" fill="#111"/><circle cx="54" cy="50" r="9" fill="#111"/><circle cx="54" cy="76" r="9" fill="#111"/><circle cx="82" cy="16" r="6" fill="#9a9a9a"/><circle cx="82" cy="34" r="6" fill="#9a9a9a"/><circle cx="82" cy="68" r="6" fill="#9a9a9a"/><circle cx="82" cy="86" r="6" fill="#9a9a9a"/></svg>skill tree</span>
-          <label class="sr" for="hg-hub">Show a hub</label>
-          <select id="hg-hub"><option value="-1">all 11 hubs</option></select>
-          <label class="sr" for="hg-search">Find a skill</label>
-          <input id="hg-search" type="search" placeholder="find a skill, try seo" autocomplete="off" spellcheck="false">
-          <button type="button" id="hg-reset">re-sort</button>
+      <div class="hero-copy">
+        <h1 id="hero-h">1,985 skills installed. Claude reads 11.</h1>
+        <p class="lede">rwrapper sorts every skill you have into 11 hub skills, hides the rest from the listing Claude loads every session and points each prompt at the right one</p>
+        <div class="cta">
+          <button class="cmd" type="button" data-copy="npx @rehancodes-web/rwrapper install">
+            <span class="cmd-t"><span class="p" aria-hidden="true">$</span> npx @rehancodes&#8209;web/<wbr>rwrapper install</span>
+            <span class="cmd-b">copy</span>
+          </button>
+          <a class="src" href="https://github.com/rehancodes-web/rwrapper">source on GitHub</a>
         </div>
-        <canvas id="hg-canvas" aria-hidden="true"></canvas>
-        <figcaption id="hg-status" aria-live="polite"></figcaption>
+        <p class="meta">free and MIT licensed, zero dependencies, runs on your machine</p>
+      </div>
+      <figure class="router" aria-label="How rwrapper routes a prompt, using real output from the author's library">
+        <div class="r-body" id="r-body" aria-live="polite"></div>
+        <figcaption class="r-foot">
+          <span id="r-count"></span>
+          <span class="r-ctl"><button type="button" id="r-pause" aria-pressed="false">pause</button><button type="button" id="r-next">next prompt</button></span>
+        </figcaption>
       </figure>
     </div>
   </section>
 
-  <section class="mess" aria-labelledby="m-h">
-    <div class="wrap mess-in">
-      <h2 id="m-h">your skills don't need <s>deleting</s>. they need a <mark>tree</mark></h2>
-      <p class="intro">every pack you install adds more names to one flat list, and Claude has to pick from all of them on every prompt. rwrapper keeps every skill and gives the list a shape, so Claude reads 11 hubs and walks down from there</p>
-      <svg class="tangle" id="tangle" viewBox="0 0 1000 300" role="img" aria-label="A tangled line that comes out as eleven straight branches, one per hub"></svg>
-    </div>
-  </section>
+  
 
-  <section class="weight" aria-labelledby="w-h">
+  <section class="listing" aria-labelledby="w-h">
     <div class="wrap">
-      <p class="eyebrow">the problem</p><h2 id="w-h">the listing loads before you type anything</h2>
+      <h2 id="w-h">Claude reads this list before you type a word</h2>
       <p class="intro">Claude Code puts the name and description of every installed skill into each session. past a few hundred skills it runs over its 1% budget, so descriptions get cut and the right skill stops getting picked</p>
+      <div class="switch" role="group" aria-label="Listing view">
+        <button type="button" data-view="all" aria-pressed="true">without rwrapper</button>
+        <button type="button" data-view="hubs" aria-pressed="false">with rwrapper</button>
+      </div>
+      <div class="wall" id="wall" data-view="all">
+        <p class="wall-all" id="wall-all"></p>
+        <ul class="wall-hubs" id="wall-hubs"></ul>
+      </div>
       <div class="strips" data-grow>
         <div class="strip"><span class="s-n">~122k tokens</span><span class="s-l">every skill listed</span><span class="s-bar"><i data-w="100"></i></span></div>
         <div class="strip on"><span class="s-n">~1.8k tokens</span><span class="s-l">11 hubs with rwrapper</span><span class="s-bar"><i data-w="1.5"></i></span></div>
       </div>
-      <p class="fine">drawn to scale. on the author's machine 384 exact copies and 230 near copies got merged, and a new session started at 28k to 33k tokens instead of 74.6k</p>
+      <p class="fine">the wall is every public skill name on the author's machine, 1,950 of them, with 35 personal ones left out. bars drawn to scale. on that machine 384 exact copies and 230 near copies got merged, and a new session started at 28k to 33k tokens instead of 74.6k</p>
     </div>
   </section>
 
   <section class="how" id="how" aria-labelledby="g-h">
-    <div class="wrap">
-      <p class="eyebrow">how it works</p><h2 id="g-h">what it does to your library</h2>
+    <div class="wrap"><h2 id="g-h">what it does to your library</h2>
       <p class="intro">every dot is one skill on the author's machine, and every line is a real link from the graph rwrapper builds. drag to turn it</p>
       <div class="how-in">
         <ol class="g-steps" id="g-steps">
@@ -125,8 +120,7 @@
   </section>
 
   <section class="tree" id="tree" aria-labelledby="t-h">
-    <div class="wrap">
-      <p class="eyebrow">explore</p><h2 id="t-h">your library, as a tree</h2>
+    <div class="wrap"><h2 id="t-h">your library, as a tree</h2>
       <p class="intro">this is the real tree from the author's machine, 1,262 skills under 11 hubs. pick a prompt to see the hook find its skill, or open any hub yourself</p>
 
       <div class="prompts" role="group" aria-label="Example prompts" id="prompts"></div>
@@ -141,8 +135,7 @@
   </section>
 
   <section class="proof" id="proof" aria-labelledby="p-h">
-    <div class="wrap">
-      <p class="eyebrow">benchmarks</p><h2 id="p-h">tested against names alone</h2>
+    <div class="wrap"><h2 id="p-h">tested against names alone</h2>
       <p class="intro">the baseline is the listing with every description dropped, the cheapest way to make it fit. 32 test prompts</p>
       <div class="vs" data-grow>
         <div class="vs-row"><span class="vs-k">right skill first</span><span class="vs-b base"><i data-w="50"></i></span><span class="vs-v">50%</span><span class="vs-b ours"><i data-w="78"></i></span><span class="vs-v strong">78%</span></div>
@@ -155,8 +148,7 @@
 
   <section class="tools" aria-labelledby="x-h">
     <div class="wrap tools-in">
-      <div>
-        <p class="eyebrow">tools</p><h2 id="x-h">it also finds what's wrong with the library</h2>
+      <div><h2 id="x-h">it also finds what's wrong with the library</h2>
         <p class="intro">sorting is the start. these run on the same index, locally, whenever you ask</p>
         <dl class="tool-list">
           <div><dt><code>learn</code></dt><dd>replays your own past prompts, shows when the hook was followed or ignored, and learns your words for skills, kept only if they don't make your newest prompts worse</dd></div>
@@ -188,42 +180,19 @@
   </section>
 
   <section class="local" aria-labelledby="l-h">
-    <div class="wrap">
-      <p class="eyebrow">privacy</p><h2 id="l-h">nothing leaves your machine</h2>
-      <div class="bento">
-        <article class="card t-peach">
-          <div class="mock"><span class="mk">tokens spent building the tree</span><b class="big">0</b><span class="mk">sha1 · MinHash · BM25</span></div>
-          <h3>no model calls, no API keys</h3>
-          <p>sorting, dedupe and routing are plain code, so building the tree costs zero tokens</p>
-        </article>
-        <article class="card t-mint">
-          <div class="mock"><code><span class="mk">package.json</span>
-"dependencies": {}</code></div>
-          <h3>zero dependencies</h3>
-          <p>one Node package, tested on Windows, macOS and Linux with Node 18 to 24</p>
-        </article>
-        <article class="card t-lilac">
-          <div class="mock"><code><span class="mk">apply</span>
-settings.json  → backed up
-added keys     → recorded
-<span class="mk">undo</span>
-takes out only its own keys</code></div>
-          <h3>undo is exact</h3>
-          <p>apply backs up settings.json and records what it added before it touches anything</p>
-        </article>
-        <article class="card t-sky">
-          <div class="mock"><span class="mk">listing Claude loads</span><span class="row">11 hubs</span><span class="mk">your / menu</span><span class="row">every skill, still there</span></div>
-          <h3>nothing gets deleted</h3>
-          <p>hidden skills are set to user-invocable-only, so they're out of the listing but still in your / menu</p>
-        </article>
-      </div>
+    <div class="wrap"><h2 id="l-h">nothing leaves your machine</h2>
+      <ul class="facts">
+        <li><b>no model calls, no API keys</b> sorting, dedupe and routing are plain code, sha1, MinHash and BM25, so building the tree costs zero tokens</li>
+        <li><b>zero dependencies</b> one Node package, tested on Windows, macOS and Linux with Node 18 to 24</li>
+        <li><b>undo is exact</b> apply backs up settings.json and records what it added, and undo takes out only its own keys</li>
+        <li><b>nothing gets deleted</b> hidden skills are set to user-invocable-only, so they're out of the listing but still in your / menu</li>
+      </ul>
     </div>
   </section>
 
   <section class="built" id="built" aria-labelledby="b-h">
-    <div class="wrap">
-      <p class="eyebrow">one prompt</p><h2 id="b-h">this page started from one prompt, with rwrapper</h2>
-      <p class="intro">the prompt went to Claude Code with rwrapper installed. Claude loaded the rwebsite hub, which turned it into an 18 step playbook, and read each skill it named before writing anything. the brief came from the prompt before it in the same session. three later prompts deployed it, added the graphs and gave it this lighter look</p>
+    <div class="wrap"><h2 id="b-h">this page started from one prompt, with rwrapper</h2>
+      <p class="intro">the prompt went to Claude Code with rwrapper installed. Claude loaded the rwebsite hub, which turned it into an 18 step playbook, and read each skill it named before writing anything. the brief came from the prompt before it in the same session. later prompts deployed it, added the graphs and reworked the design</p>
       <blockquote class="said">
         <p>discard it completely<br>build a new website using the skill</p>
       </blockquote>
@@ -234,8 +203,7 @@ takes out only its own keys</code></div>
 
   <section class="faq" id="faq" aria-labelledby="f-h">
     <div class="wrap faq-in">
-      <div><p class="eyebrow">faq</p>
-      <h2 id="f-h">questions people ask first</h2></div>
+      <h2 id="f-h">questions people ask first</h2>
       <div class="qs">
         <details><summary>what is rwrapper?</summary><p>a Claude Code plugin that sorts every installed skill into 11 hub skills, hides the rest from the listing Claude loads each session and routes each prompt to the skill that fits</p></details>
         <details><summary>does it delete my skills?</summary><p>no. hidden skills are set to user-invocable-only, so they're out of the listing and still in your / menu. apply backs up settings.json first and undo puts it back exactly</p></details>
@@ -248,8 +216,7 @@ takes out only its own keys</code></div>
   </section>
 
   <section class="install" id="install" aria-labelledby="i-h">
-    <div class="wrap">
-      <p class="eyebrow">get started</p><h2 id="i-h">try it, and take it off with one command</h2>
+    <div class="wrap"><h2 id="i-h">try it, and take it off with one command</h2>
       <p class="intro">apply shows what it's going to change before it touches anything. start a new session after</p>
       <div class="lines">
         <div class="line"><code>npx @rehancodes-web/rwrapper install</code><button type="button" data-copy="npx @rehancodes-web/rwrapper install">copy</button></div>
@@ -274,7 +241,6 @@ takes out only its own keys</code></div>
       <a href="https://github.com/rehancodes-web/rwrapper/blob/main/CHANGELOG.md">changelog</a>
     </nav>
   </div>
-  <p class="wordmark" aria-hidden="true">rwrapper</p>
 </footer>
 
 <p class="toast" id="toast" role="status"></p>

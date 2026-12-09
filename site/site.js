@@ -9,35 +9,18 @@
   const top = $('.top');
   addEventListener('scroll', () => top.classList.toggle('scrolled', scrollY > 8), { passive: true });
 
-  /* ---------- the tangle: one messy line that comes out as 11 branches, drawn when seen ---------- */
-  const tg = document.getElementById('tangle');
-  if (tg) {
-    const NS = 'http://www.w3.org/2000/svg';
-    let s2 = 21; const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;
-    // a wobbly line in, then loops around a knot centred at (430,150)
-    let d = 'M10 170 C 90 120, 150 220, 230 160 S 330 120, 380 150';
-    let px = 380, py = 150;
-    for (let i = 0; i < 16; i++) {
-      const a = r2() * Math.PI * 2, rad = 30 + r2() * 46;
-      const x = 430 + Math.cos(a) * rad, y = 150 + Math.sin(a) * rad * 0.8;
-      const c1x = px + (r2() - 0.5) * 120, c1y = py + (r2() - 0.5) * 120, c2x = x + (r2() - 0.5) * 120, c2y = y + (r2() - 0.5) * 120;
-      d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${x.toFixed(1)} ${y.toFixed(1)}`;
-      px = x; py = y;
-    }
-    d += ` C ${px + 40} ${py}, 520 150, 560 150`;
-    const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-    const knot = mk('path', { d, class: 'tg-line' }); tg.append(knot);
-    RW.hubs.forEach((h, i) => {
-      const y = 22 + i * (256 / 10);
-      const br = mk('path', { d: `M560 150 C 640 150, 660 ${y}, 760 ${y} L 860 ${y}`, class: 'tg-line tg-br' });
-      br.style.transitionDelay = (1.1 + i * 0.05) + 's';
-      const t = mk('text', { x: 872, y: y + 4, class: 'tg-t' }); t.textContent = h.name;
-      t.style.transitionDelay = (1.6 + i * 0.05) + 's';
-      tg.append(br, t);
-    });
-    tg.querySelectorAll('.tg-line').forEach((p) => { const len = p.getTotalLength(); p.style.strokeDasharray = len; p.style.strokeDashoffset = reduce ? 0 : len; });
-    new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { tg.classList.add('drawn'); tg.querySelectorAll('.tg-line').forEach((p) => (p.style.strokeDashoffset = 0)); o.disconnect(); } }, { threshold: 0.4 }).observe(tg);
+  /* ---------- the listing: every public name as one wall, or the 11 hubs ---------- */
+  const wall = $('#wall');
+  if (wall) {
+    $('#wall-all').textContent = RW.all.map((x) => x[0]).join('  ');
+    const hubsEl = $('#wall-hubs');
+    RW.hubs.forEach((h) => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = h.name; li.append(b, ' ' + h.what); hubsEl.append(li); });
+    document.querySelectorAll('.switch button').forEach((btn) => btn.addEventListener('click', () => {
+      wall.dataset.view = btn.dataset.view;
+      document.querySelectorAll('.switch button').forEach((x) => x.setAttribute('aria-pressed', String(x === btn)));
+    }));
   }
+
 
   /* ---------- bars grow once when seen ---------- */
   const grow = new IntersectionObserver((es) => {
@@ -138,6 +121,44 @@
     { p: 'cut my token usage, the context fills up too fast', hits: [['rtokens', 11.31], ['headroom', 10.76], ['token-card', 10.13]] },
   ];
   window.RW_DEMO = DEMO;
+
+  /* ---------- hero: a prompt goes in, the walk down the tree and the hook line come out ---------- */
+  const rBody = $('#r-body');
+  if (rBody) {
+    const rPause = $('#r-pause'), rCount = $('#r-count');
+    let ri = 0, timer = 0, paused = reduce, typing = 0;
+    const line = (cls, text) => { const p = document.createElement('p'); p.className = cls; if (text != null) p.textContent = text; rBody.append(p); return p; };
+    function show(i) {
+      clearTimeout(timer); clearInterval(typing);
+      const d = DEMO[i], [hi, si] = where.get(d.hits[0][0]) || [0, 0];
+      rBody.innerHTML = '';
+      rCount.textContent = 'prompt ' + (i + 1) + ' of ' + DEMO.length;
+      const q = line('r-q'); const qt = document.createElement('span'); q.append(qt);
+      const steps = [
+        ['r-n r-0', 'rwrapper'],
+        ['r-n r-1', RW.hubs[hi].name],
+        ['r-n r-2', RW.hubs[hi].subs[si][0]],
+        ['r-n r-3', d.hits[0][0]],
+      ];
+      const rest = () => {
+        steps.forEach(([c, t], k) => { const p = line(c, t); if (!reduce) p.style.animationDelay = (k * 0.18) + 's'; });
+        const hk = line('r-hook'); if (!reduce) hk.style.animationDelay = '0.85s';
+        hk.append('[rwrapper] Likely skill for this task: ');
+        const b = document.createElement('b'); b.textContent = d.hits[0][0]; hk.append(b);
+        hk.append(' (hub ' + RW.hubs[hi].name + '). Read its SKILL.md and follow it if it fits. Close second: ' + d.hits[1][0]);
+        if (!paused) timer = setTimeout(() => show((ri = (ri + 1) % DEMO.length)), 5200);
+      };
+      if (reduce) { qt.textContent = d.p; rest(); return; }
+      let c = 0; typing = setInterval(() => { qt.textContent = d.p.slice(0, ++c); if (c >= d.p.length) { clearInterval(typing); rest(); } }, 22);
+    }
+    rPause.addEventListener('click', () => {
+      paused = !paused; rPause.setAttribute('aria-pressed', String(paused)); rPause.textContent = paused ? 'play' : 'pause';
+      if (!paused) show((ri = (ri + 1) % DEMO.length)); else clearTimeout(timer);
+    });
+    if (reduce) { rPause.setAttribute('aria-pressed', 'true'); rPause.textContent = 'play'; }
+    $('#r-next').addEventListener('click', () => show((ri = (ri + 1) % DEMO.length)));
+    show(0);
+  }
   const promptsEl = $('#prompts'), hook = $('#hook');
   DEMO.forEach((d, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = d.p;
@@ -184,7 +205,7 @@
     ['rwebqa', '4 widths, keyboard path, clean console'],
     ['rantislop', 'review on the rendered page'],
     ['rcodereview', 'final read of the diff'],
-    ['rdeploy', 'not shipped yet, waiting for a yes'],
+    ['rdeploy', 'shipped to GitHub Pages after a yes'],
   ];
   const ol = $('#route');
   for (const [skill, did] of STEPS) {
