@@ -26,6 +26,8 @@ rwrapper sorts every installed skill into a tree and lists one hub skill per sec
 
 plain Node, zero dependencies, and building or routing never calls a model so it costs no tokens
 
+there's a [site](https://rehancodes-web.github.io/rwrapper/) where Pip, the little yellow sorter, sorts a prompt into one of my 11 hubs. the sample prompts there are real `rwrapper route` output from my machine
+
 ## get started
 
 ```
@@ -33,6 +35,8 @@ npx @rehancodes-web/rwrapper install
 ```
 
 that builds the tree, backs up `settings.json`, applies it and adds the Claude Code plugin for the prompt hook. start a new session after
+
+running it again later is how you update: since 0.5.1 it also runs `claude plugin update`, so an older plugin copy gets replaced instead of sitting there with old hooks
 
 or as a plugin first, from inside Claude Code
 
@@ -170,6 +174,8 @@ rwrapper flow stop
 
 once every stage is done the hook stays quiet, except on prompts that land in the rwebsite hub, where it suggests `flow redo 3` in case it's a redesign
 
+the hub writes these commands as `node "~/.claude/rwrapper/rw.mjs" flow ...`. that file is a small launcher the build puts there, and it runs the newest plugin copy you have, so the path in the hub keeps working after updates and after npm clears its npx cache
+
 where an r-skill builds on someone elses skill that came without a license, it points at `~/.claude/skills/<name>` instead of bundling a copy, and works fine without it
 
 ## commands
@@ -256,6 +262,8 @@ everything runs on your machine. no network calls, no telemetry, no model calls,
 - **a skill i use got hidden**: add it to `pins` and run `rwrapper apply` again, or call it from the / menu since its still there
 - **wrong section**: `rwrapper explain <skill>` shows why, and a [routing issue](https://github.com/rehancodes-web/rwrapper/issues/new/choose) with the output helps fix the taxonomy
 - **`claude plugin update` says already latest**: run `claude plugin marketplace update rwrapper` first
+- **`'rwrapper' is not recognized` from npx**: you're inside a clone of this repo, so npx looks for the local package. run it from any other folder
+- **hub commands point at an old folder**: that's a hub built before 0.5.1. run `npx @rehancodes-web/rwrapper install` once and it switches to the launcher
 - **want it all gone**: `rwrapper uninstall`, or restore any backup from `~/.claude/rwrapper/backups/`
 
 ## faq
