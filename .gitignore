@@ -8,3 +8,4 @@ examples/demo-home/.claude/rwrapper/
 
 # local preview config
 site/.claude/
+.rwrapper/

@@ -122,43 +122,6 @@
   ];
   window.RW_DEMO = DEMO;
 
-  /* ---------- hero: a prompt goes in, the walk down the tree and the hook line come out ---------- */
-  const rBody = $('#r-body');
-  if (rBody) {
-    const rPause = $('#r-pause'), rCount = $('#r-count');
-    let ri = 0, timer = 0, paused = reduce, typing = 0;
-    const line = (cls, text) => { const p = document.createElement('p'); p.className = cls; if (text != null) p.textContent = text; rBody.append(p); return p; };
-    function show(i) {
-      clearTimeout(timer); clearInterval(typing);
-      const d = DEMO[i], [hi, si] = where.get(d.hits[0][0]) || [0, 0];
-      rBody.innerHTML = '';
-      rCount.textContent = 'prompt ' + (i + 1) + ' of ' + DEMO.length;
-      const q = line('r-q'); const qt = document.createElement('span'); q.append(qt);
-      const steps = [
-        ['r-n r-0', 'rwrapper'],
-        ['r-n r-1', RW.hubs[hi].name],
-        ['r-n r-2', RW.hubs[hi].subs[si][0]],
-        ['r-n r-3', d.hits[0][0]],
-      ];
-      const rest = () => {
-        steps.forEach(([c, t], k) => { const p = line(c, t); if (!reduce) p.style.animationDelay = (k * 0.18) + 's'; });
-        const hk = line('r-hook'); if (!reduce) hk.style.animationDelay = '0.85s';
-        hk.append('[rwrapper] Likely skill for this task: ');
-        const b = document.createElement('b'); b.textContent = d.hits[0][0]; hk.append(b);
-        hk.append(' (hub ' + RW.hubs[hi].name + '). Read its SKILL.md and follow it if it fits. Close second: ' + d.hits[1][0]);
-        if (!paused) timer = setTimeout(() => show((ri = (ri + 1) % DEMO.length)), 5200);
-      };
-      if (reduce) { qt.textContent = d.p; rest(); return; }
-      let c = 0; typing = setInterval(() => { qt.textContent = d.p.slice(0, ++c); if (c >= d.p.length) { clearInterval(typing); rest(); } }, 22);
-    }
-    rPause.addEventListener('click', () => {
-      paused = !paused; rPause.setAttribute('aria-pressed', String(paused)); rPause.textContent = paused ? 'play' : 'pause';
-      if (!paused) show((ri = (ri + 1) % DEMO.length)); else clearTimeout(timer);
-    });
-    if (reduce) { rPause.setAttribute('aria-pressed', 'true'); rPause.textContent = 'play'; }
-    $('#r-next').addEventListener('click', () => show((ri = (ri + 1) % DEMO.length)));
-    show(0);
-  }
   const promptsEl = $('#prompts'), hook = $('#hook');
   DEMO.forEach((d, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = d.p;

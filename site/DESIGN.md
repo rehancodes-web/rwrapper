@@ -64,3 +64,13 @@ Spacing is on a 4px base. Radius: 8 for chips, 14 for panels, 999 for pills. Sha
 ## Revision, 9 Dec 2026: own look
 - The getgraphify.com-style parts came out: the centred hero with a pill over a product window, the strike-and-marker statement with the tangle drawing, the pastel feature cards, the dark closing band with the giant wordmark, and the labels above headings.
 - In their place: a split hero where a live panel types a real prompt and walks root → hub → section → skill to the hook line Claude sees, and a wall of all 1,950 public skill names that a switch collapses to the 11 hubs.
+
+## revision, 9 dec 2026: Pip's sorting office
+
+the owner said the plain look read as generated and asked for something playful, animated and with a mascot. the page now lives in one world: a post office sorting room.
+- Pip, a round yellow sorter in an indigo postal cap, drawn as inline SVG so the eyes, arms and body move on their own. Pip blinks, follows the pointer, waves on load, leans toward the hole a prompt belongs in and hops when the slip lands
+- the hero cabinet is the author's real 11 hubs as pigeonholes, with paper stacks sized by skill count
+- the routing slip is real `rwrapper route` output for the sample prompts. a typed prompt gets an in-browser guess from skill and section names, stamped GUESS so it can't pass for the real router
+- Pip shows up three more times: squashed under the full listing and fine again on the 11 hubs, waving at the install section, and in the footer
+- palette: periwinkle paper #f1f2ff, indigo ink #1b1a5e, ultramarine #3d4bff, sunflower #ffd23f, bubblegum #ff86c1. type: Bricolage Grotesque, condensed and heavy for headings
+- reduced motion: Pip stays still, the slip and stamp appear without moving

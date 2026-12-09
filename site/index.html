@@ -22,17 +22,18 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#fbfbfa">
+<meta name="theme-color" content="#f1f2ff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,400..900&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="site.css?v=ef65e49">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="site.css?v=05d1aee">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"rwrapper","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"Sorts every installed Claude Code skill into a tree of hub skills, hides the leaves from the always-on listing and routes each prompt to the right skill locally.","url":"https://rehancodes-web.github.io/rwrapper/","downloadUrl":"https://www.npmjs.com/package/@rehancodes-web/rwrapper","codeRepository":"https://github.com/rehancodes-web/rwrapper","license":"https://opensource.org/licenses/MIT","softwareVersion":"0.5.0","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"rwrapper","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"Sorts every installed Claude Code skill into a tree of hub skills, hides the leaves from the always-on listing and routes each prompt to the right skill locally.","url":"https://rehancodes-web.github.io/rwrapper/","downloadUrl":"https://www.npmjs.com/package/@rehancodes-web/rwrapper","codeRepository":"https://github.com/rehancodes-web/rwrapper","license":"https://opensource.org/licenses/MIT","softwareVersion":"0.5.1","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
 </script>
-<script src="data.js?v=ef65e49" defer></script>
-<script src="site.js?v=ef65e49" defer></script>
-<script src="graph.js?v=ef65e49" defer></script>
+<script src="data.js?v=05d1aee" defer></script>
+<script src="site.js?v=05d1aee" defer></script>
+<script src="graph.js?v=05d1aee" defer></script>
+<script src="pip.js?v=05d1aee" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -58,25 +59,53 @@
   <section class="hero" aria-labelledby="hero-h">
     <div class="wrap hero-in">
       <div class="hero-copy">
-        <h1 id="hero-h">1,985 skills installed. Claude reads 11.</h1>
-        <p class="lede">rwrapper sorts every skill you have into 11 hub skills, hides the rest from the listing Claude loads every session and points each prompt at the right one</p>
-        <div class="cta">
+        <h1 id="hero-h">1,985 skills in the pile. Pip hands Claude one.</h1>
+        <p class="lede">rwrapper sorts every skill you've installed into 11 pigeonholes, so Claude reads 11 labels instead of 1,985. then on every prompt it slips the one skill that fits under the door</p>
+        <div class="install-strip">
           <button class="cmd" type="button" data-copy="npx @rehancodes-web/rwrapper install">
             <span class="cmd-t"><span class="p" aria-hidden="true">$</span> npx @rehancodes&#8209;web/<wbr>rwrapper install</span>
             <span class="cmd-b">copy</span>
           </button>
-          <a class="src" href="https://github.com/rehancodes-web/rwrapper">source on GitHub</a>
+          <p class="meta">free and MIT licensed, zero dependencies, nothing leaves your machine. <a href="https://github.com/rehancodes-web/rwrapper">source on GitHub</a></p>
         </div>
-        <p class="meta">free and MIT licensed, zero dependencies, runs on your machine</p>
+        <form class="ask" id="ask" autocomplete="off">
+          <label for="ask-in">tell Pip what you're working on</label>
+          <div class="ask-row">
+            <input id="ask-in" name="q" type="text" maxlength="160" placeholder="add schema markup and fix the sitemap" spellcheck="false">
+            <button type="submit">sort it</button>
+          </div>
+        </form>
+        <div class="chips" id="chips" aria-label="Real prompts from the author's sessions"></div>
+        <div class="slip" id="slip" aria-live="polite" hidden></div>
       </div>
-      <figure class="router" aria-label="How rwrapper routes a prompt, using real output from the author's library">
-        <div class="r-body" id="r-body" aria-live="polite"></div>
-        <figcaption class="r-foot">
-          <span id="r-count"></span>
-          <span class="r-ctl"><button type="button" id="r-pause" aria-pressed="false">pause</button><button type="button" id="r-next">next prompt</button></span>
-        </figcaption>
-      </figure>
+      <div class="stage" id="stage">
+        <div class="cabinet" id="cabinet" aria-hidden="true"></div>
+        <svg class="pip" id="pip" viewBox="0 0 240 270" role="img" aria-label="Pip, the rwrapper sorter: a round yellow creature in an indigo postal cap with a pink satchel">
+          <defs>
+            <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.6" fill="#1b1a5e"/></pattern>
+          </defs>
+          <ellipse class="pip-shadow" cx="120" cy="252" rx="70" ry="11" fill="url(#dots)" opacity=".35"/>
+          <g class="pip-body" id="pip-body">
+            <g class="pip-feet"><ellipse cx="92" cy="240" rx="22" ry="11" fill="#1b1a5e"/><ellipse cx="148" cy="240" rx="22" ry="11" fill="#1b1a5e"/></g>
+            <g class="pip-arm pip-arm-r" id="pip-arm-r"><path d="M196 150 q30 8 30 40" fill="none" stroke="#1b1a5e" stroke-width="14" stroke-linecap="round"/><path d="M196 150 q30 8 30 40" fill="none" stroke="#ffd23f" stroke-width="7" stroke-linecap="round"/></g>
+            <path class="pip-blob" d="M120 62c52 0 86 38 86 96 0 50-34 82-86 82s-86-32-86-82c0-58 34-96 86-96z" fill="#ffd23f" stroke="#1b1a5e" stroke-width="5"/>
+            <path d="M120 178c26 0 44 14 44 32 0 16-20 24-44 24s-44-8-44-24c0-18 18-32 44-32z" fill="#ffe68f"/>
+            <path d="M60 118 L170 214" stroke="#1b1a5e" stroke-width="6" stroke-linecap="round"/>
+            <g class="pip-satchel"><rect x="148" y="190" width="50" height="40" rx="8" fill="#ff86c1" stroke="#1b1a5e" stroke-width="4"/><path d="M148 204h50" stroke="#1b1a5e" stroke-width="3"/><path d="M166 218l7-6 7 6M173 212v12" stroke="#1b1a5e" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>
+            <g class="pip-face" id="pip-face">
+              <g class="pip-eye" id="pip-eye-l"><ellipse cx="96" cy="134" rx="15" ry="19" fill="#fff" stroke="#1b1a5e" stroke-width="4"/><circle class="pip-pupil" cx="98" cy="137" r="7" fill="#1b1a5e"/><circle cx="101" cy="133" r="2.2" fill="#fff"/></g>
+              <g class="pip-eye" id="pip-eye-r"><ellipse cx="144" cy="134" rx="15" ry="19" fill="#fff" stroke="#1b1a5e" stroke-width="4"/><circle class="pip-pupil" cx="146" cy="137" r="7" fill="#1b1a5e"/><circle cx="149" cy="133" r="2.2" fill="#fff"/></g>
+              <circle cx="74" cy="164" r="9" fill="#ff86c1" opacity=".8"/><circle cx="166" cy="164" r="9" fill="#ff86c1" opacity=".8"/>
+              <path class="pip-mouth" d="M108 166 q12 12 24 0" fill="none" stroke="#1b1a5e" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <g class="pip-cap"><path d="M58 92c4-34 34-52 62-52s58 18 62 52z" fill="#3d4bff" stroke="#1b1a5e" stroke-width="5" stroke-linejoin="round"/><path d="M48 96c30-10 114-10 144 0" fill="none" stroke="#1b1a5e" stroke-width="9" stroke-linecap="round"/><circle cx="120" cy="66" r="11" fill="#ffd23f" stroke="#1b1a5e" stroke-width="3"/><path d="M114 70l6-7 6 7M120 63v11" stroke="#1b1a5e" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>
+            <g class="pip-arm pip-arm-l" id="pip-arm-l"><path d="M44 150 q-30 -6 -34 -40" fill="none" stroke="#1b1a5e" stroke-width="14" stroke-linecap="round"/><path d="M44 150 q-30 -6 -34 -40" fill="none" stroke="#ffd23f" stroke-width="7" stroke-linecap="round"/></g>
+          </g>
+        </svg>
+        <span class="letter" id="letter" aria-hidden="true"></span>
+      </div>
     </div>
+
   </section>
 
   
@@ -233,7 +262,7 @@
 
 <footer class="foot">
   <div class="wrap foot-in">
-    <span>rwrapper 0.5.0 · MIT · fonts: Mona Sans and JetBrains Mono (OFL)</span>
+    <span>rwrapper 0.5.1 · MIT · fonts: Bricolage Grotesque and JetBrains Mono (OFL). Pip drawn for this page</span>
     <nav aria-label="Project links">
       <a href="https://github.com/rehancodes-web/rwrapper">GitHub</a>
       <a href="https://www.npmjs.com/package/@rehancodes-web/rwrapper">npm</a>
