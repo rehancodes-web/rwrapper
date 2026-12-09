@@ -29,7 +29,7 @@ npx rwrapper install
 ```
 rwrapper install | uninstall | apply | undo
 rwrapper doctor | tree [section] | explain <skill> | route "<prompt>" | eval | config
-rwrapper learn | lint | conflicts | prefer <winner> <loser>
+rwrapper learn | lint | conflicts | prefer <winner> <loser> | safety | trust <skill>
 ```
 
 ## Privacidade

@@ -2,6 +2,16 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.4.0 · 2026-12-09
+
+- every build now runs a local safety scan over each skill folder, SKILL.md plus scripts and reference files, up to 200 files a skill. high findings are prompt injection lines, bidi and tag unicode, downloads from a bare ip or paste host piped into a shell, request-catcher urls like webhook.site and secrets read and sent in one command
+- a skill with a high finding is quarantined: out of the hubs, the router and the listing, still in the / menu. the PreToolUse hook that warns about rivals also warns when a quarantined skill gets loaded and tells Claude to check with the user before running anything from it
+- medium findings like vendor installers (`curl ... | bash` from bun.sh), tunnel urls, `Bash(*)` and long base64 blobs are reported only
+- quoted examples, like a skill warning about "ignore previous instructions", and lines such as "never do X without telling the user" dont count, so skills that defend against these tricks dont get flagged. on my 1,985 skills the first draft of the rules flagged 70 as high and the final ones flag 0, with 22 medium
+- `rwrapper safety` shows the findings, `rwrapper trust <skill>` clears one you read yourself and `untrust` reverses it. new config key `trust`
+- the scan caches by file size and mtime so a rebuild with nothing changed still takes about 4s on my library
+- 15 tests now
+
 ## 0.3.0 · 2026-12-08
 
 - `rwrapper learn` reads your own past sessions locally and scores the hook: how often it named a skill, how often that skill got used, and how often it stayed quiet while a skill got used anyway. it also learns your words for skills the index missed, but keeps them only if they dont make the newest 20% of your prompts worse, and it only suggests a new threshold once theres enough evidence. a cache keeps reruns under 4s on 1.4GB of sessions

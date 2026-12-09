@@ -2,7 +2,7 @@
 name: rwrapper
 description: Manage the rwrapper skill tree - build, inspect, apply, undo, evaluate or refresh it.
 disable-model-invocation: true
-argument-hint: "[doctor|learn|lint|conflicts|prefer|tree|explain <skill>|route <prompt>|eval|config|apply|undo]"
+argument-hint: "[doctor|learn|lint|conflicts|prefer|safety|trust|tree|explain <skill>|route <prompt>|eval|config|apply|undo]"
 ---
 
 Run the rwrapper CLI for the user and report its output briefly. All of it is local and makes no model calls.
@@ -19,6 +19,7 @@ Run the rwrapper CLI for the user and report its output briefly. All of it is lo
 - `learn`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" learn` and summarise the hook score, aliases and suggestion in 3 lines. Only run `learn --apply` after the user says yes, it writes learned.json and may change minScore.
 - `lint`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" lint` and give the counts and the budget line.
 - `conflicts`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" conflicts` and show the top pairs. Run `prefer <winner> <loser>` or `prefer --suggested` only when the user picks.
+- `safety`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" safety` and show what is quarantined and why, with the file and line. Run `trust <skill>` only after the user has read the flagged file and says it is fine.
 - Questions about the tree: if graphify is installed, run `graphify query "<question>" --graph ~/.claude/rwrapper/graph.json`; otherwise Read `~/.claude/rwrapper/tree/index.md`.
 
 Never Read whole hub or tree files to answer a question that one of these commands answers.

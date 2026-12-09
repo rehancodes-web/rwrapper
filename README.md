@@ -94,6 +94,7 @@ full breakdown and the known misses in [docs/BENCHMARKS.md](docs/BENCHMARKS.md)
 - **routes prompts**: a hook scores every prompt against the whole index and adds one line naming the skill, only when the match is strong and dense enough that a long brief cant trigger it on a few common words
 - **learns from your sessions**: `rwrapper learn` reads your own past sessions locally and shows how often the hook was followed, ignored or quiet when a skill got used, learns your words for skills the index missed (only if they help on your newest prompts) and only suggests a new threshold once there is enough evidence
 - **finds rivals**: `rwrapper conflicts` finds same-job skills worded differently, the kind that silently take runs from each other. `rwrapper prefer` picks a winner, the loser leaves the router and a hook flags it if it still gets loaded
+- **quarantines risky skills**: every build scans each skill folder, scripts and references included, for prompt injection, hidden unicode, downloads piped into a shell, request-catcher urls and secrets sent over the network. a skill with a high finding leaves the hubs, the router and the listing, stays in the / menu, and a hook tells Claude to check it with you if it still gets loaded. its pattern matching, so a clean scan isnt a guarantee
 - **lints the library**: `rwrapper lint` lists oversized skills, descriptions that get cut or never say when to use them, and whether the listing fits your budget
 - **keeps itself current**: on session start it checks if a skill was added or changed and rebuilds in the background
 - **exports a graph**: `~/.claude/rwrapper/graph.json` works with [graphify](https://github.com/Graphify-Labs/graphify) so the tree can be queried
@@ -169,6 +170,8 @@ where an r-skill builds on someone elses skill that came without a license, it p
 | `rwrapper lint` | oversized skills, cut or vague descriptions, listing budget |
 | `rwrapper conflicts` | same-job skills that compete for the same prompts |
 | `rwrapper prefer <winner> <loser>` | pick the winner of a rival pair, `--suggested` takes every suggestion at 0.85+ |
+| `rwrapper safety [--all]` | whats flagged by the safety scan and whats quarantined |
+| `rwrapper trust <skill>` | let a quarantined skill back in after you read it, `untrust` reverses it |
 | `rwrapper route "<prompt>"` | what the router would pick for a prompt |
 | `rwrapper eval` | router vs names only on the test prompts |
 | `rwrapper config` | config path and the values in use |
@@ -176,7 +179,7 @@ where an r-skill builds on someone elses skill that came without a license, it p
 
 `rw` works as a short name. inside a session every one of these is `/rwrapper <command>`
 
-options: `--home <dir>`, `--out <dir>`, `--settings <file>`, `--version`. `install` and `uninstall` take `--no-plugin` to skip the plugin step
+options: `--home <dir>`, `--out <dir>`, `--settings <file>`, `--version`. `install` and `uninstall` take `--no-plugin` to skip the plugin step, `build` takes `--no-safety` to skip the scan
 
 ## configuration
 
@@ -191,6 +194,7 @@ all optional, in `~/.claude/rwrapper/config.json` (`install` writes one with the
   "pins": ["my-deploy-skill"],
   "prefer": { "ecc-seo-audit": "seo-audit" },
   "ignore": ["work-*", "secret-skill"],
+  "trust": [],
   "nearDuplicate": 0.62,
   "website": false,
   "hook": true
@@ -206,6 +210,7 @@ all optional, in `~/.claude/rwrapper/config.json` (`install` writes one with the
 | `pins` | `[]` | skills that always stay in the listing |
 | `prefer` | `{}` | `{"loser": "winner"}` for rival skills, set by `rwrapper prefer` |
 | `ignore` | `[]` | skills rwrapper never hides or moves, `prefix-*` matches a prefix |
+| `trust` | `[]` | skills you read and cleared, the scan still reports them but never quarantines them. set by `rwrapper trust` |
 | `nearDuplicate` | 0.62 | MinHash similarity for near copies, 0.3 to 0.95 |
 | `website` | false | include the website branch on every build |
 | `hook` | true | false turns the prompt hook off without removing the plugin |
@@ -222,7 +227,7 @@ all optional, in `~/.claude/rwrapper/config.json` (`install` writes one with the
 
 ## privacy
 
-everything runs on your machine. no network calls, no telemetry, no model calls, no API keys. it reads skill files and `~/.claude.json` for use counts and writes inside `~/.claude/rwrapper`. `rwrapper learn` also reads your session logs in `~/.claude/projects`, only when you run it, and keeps skill names and stemmed words, never your prompts. `apply` is the only thing that changes `settings.json` and it backs it up first. details in [SECURITY.md](SECURITY.md)
+everything runs on your machine. no network calls, no telemetry, no model calls, no API keys. it reads skill files and `~/.claude.json` for use counts and writes inside `~/.claude/rwrapper`. `rwrapper learn` also reads your session logs in `~/.claude/projects`, only when you run it, and keeps skill names and stemmed words, never your prompts. the safety scan reads the text files in each skill folder and never runs them. `apply` is the only thing that changes `settings.json` and it backs it up first. details in [SECURITY.md](SECURITY.md)
 
 ## troubleshooting
 

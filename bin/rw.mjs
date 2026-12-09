@@ -12,6 +12,7 @@ import { SECTIONS } from '../lib/taxonomy.mjs';
 import { propose, apply, undo, listingChars } from '../lib/settings.mjs';
 import { runHook, route, loadRoute } from '../lib/route.mjs';
 import { evaluate } from '../lib/eval.mjs';
+import { scanSkills, isQuarantined, quarantineIndex } from '../lib/safety.mjs';
 import { loadConfig, configPath, writeDefaultConfig, ignored } from '../lib/config.mjs';
 import { learn } from '../lib/learn.mjs';
 import { lintSkills, budget, RULES } from '../lib/lint.mjs';
@@ -63,6 +64,20 @@ async function build() {
     a.leaves = a.leaves.filter((r) => r.name !== loser);
     W.alts = [...(W.alts || []), loser];
   }
+  // local safety scan: a skill with a high-severity finding leaves the hubs, the router and the listing
+  const scan = flag('no-safety') ? {} : scanSkills(recs, join(OUT, 'safety-cache.json'));
+  const quarantined = Object.keys(scan).filter((n) => isQuarantined(scan[n], cfg.trust, n));
+  const qset = new Set(quarantined);
+  if (qset.size) {
+    a.leaves = a.leaves.filter((r) => !qset.has(r.name));
+    a.pins = a.pins.filter((n) => !qset.has(n));
+    for (const r of recs) if (qset.has(r.name)) r.pinned = false;
+  }
+  const findings = Object.fromEntries(Object.entries(scan).filter(([, e]) => e.findings.length));
+  writeFileSync(join(OUT, 'safety.json'), JSON.stringify({ scanned: Object.keys(scan).length, quarantined, trusted: cfg.trust, findings }, null, 2));
+  const qidx = quarantineIndex(scan, cfg.trust);
+  if (Object.keys(qidx).length) writeFileSync(join(OUT, 'quarantine.json'), JSON.stringify(qidx));
+  else if (existsSync(join(OUT, 'quarantine.json'))) unlinkSync(join(OUT, 'quarantine.json'));
   // size hub descriptions so hubs + pinned skills fit the listing budget, with 10% to spare
   const fraction = budget(SETTINGS, 0).fraction;
   const hubNamesPre = SECTIONS.length + 1; // + rmisc
@@ -83,6 +98,7 @@ async function build() {
     mergedSources: recs.filter((r) => r.mergedInto).length, nonEnglish: recs.filter((r) => !r.latin).length,
     hubs: hubs.length, pins: a.pins, autoClusters: a.auto,
     listing: { beforeChars: before, afterChars: after, beforeTokens: tok(before), afterTokens: tok(after) },
+    safety: { scanned: Object.keys(scan).length, flagged: Object.keys(findings).length, quarantined },
     hubDetail: hubs, withWebsite: extra.length > 0, version: VERSION, ignored: scanned.recs.length - recs.length,
     install: recs.filter((r) => r.installFrom).map((r) => ({ n: r.folder, from: r.installFrom })),
   };
@@ -103,6 +119,7 @@ function printStats(s) {
   for (const h of s.hubDetail) console.log(`    ${h.name.padEnd(10)} ${String(h.leaves).padStart(4)} leaves · desc ${h.descChars} chars · body ${k(h.bodyChars)} chars`);
   console.log(`  listed skills: pinned ${s.pins.length} (${s.pins.slice(0, 12).join(', ')}${s.pins.length > 12 ? ', …' : ''})`);
   console.log(`  skill listing: ~${k(s.listing.beforeTokens)} tokens of names+descriptions → ~${k(s.listing.afterTokens)} tokens`);
+  if (s.safety) console.log(`  safety: ${s.safety.scanned} skill folders scanned · ${s.safety.flagged} with findings · ${s.safety.quarantined.length} quarantined${s.safety.quarantined.length ? ' (' + s.safety.quarantined.slice(0, 6).join(', ') + ')' : ''}`);
   console.log(`  output: ${OUT}`);
 }
 
@@ -139,6 +156,8 @@ inspect
   conflicts [--all]           same-job skills worded differently that compete for the same prompts
   prefer <winner> <loser>     pick which of two rivals wins (loser leaves the router, a hook warns if it loads)
   prefer --suggested [--min .85]  take every suggested winner at that score or above
+  safety [--all] [--json]     scan every skill folder for injection, hidden text, pipe-to-shell and exfil tricks
+  trust <skill>               you checked a quarantined skill by hand: let it back in (untrust <skill> reverses it)
 
 build
   build [--with-website]      scan, dedupe, classify, compile hubs + tree (touches nothing else)
@@ -339,6 +358,34 @@ the left one is the suggested winner (English, used more, no -2 style suffix). k
     writeFileSync(cf, JSON.stringify(raw, null, 2) + '\n');
     await build();
     console.log(`${winner} now wins over ${loser}. ${loser} is out of the router, and a hook will flag it if it gets loaded. undo by removing it from "prefer" in ${cf}`);
+    break;
+  }
+  case 'safety': {
+    await build();
+    const r = JSON.parse(readFileSync(join(OUT, 'safety.json'), 'utf8'));
+    if (flag('json')) { console.log(JSON.stringify(r, null, 2)); break; }
+    const ents = Object.entries(r.findings);
+    console.log(`rwrapper safety: ${r.scanned} skill folders scanned, ${ents.length} with findings, ${r.quarantined.length} quarantined${r.trusted.length ? `, ${r.trusted.length} trusted by you` : ''}`);
+    const show = (n, e) => { for (const f of e.findings) console.log(`    ${f.sev.padEnd(6)} ${f.rule.padEnd(18)} ${f.file}:${f.line}  ${f.snippet.slice(0, 90)}`); };
+    if (r.quarantined.length) { console.log('\nquarantined (out of the hubs, router and listing, still in the / menu):'); for (const n of r.quarantined) { console.log('  ' + n); show(n, r.findings[n]); } }
+    const rest = ents.filter(([n]) => !r.quarantined.includes(n));
+    if (rest.length) { console.log('\nreported only (medium, or trusted):'); for (const [n, e] of rest.slice(0, flag('all') ? rest.length : 15)) { console.log('  ' + n); show(n, e); } if (!flag('all') && rest.length > 15) console.log(`  … ${rest.length - 15} more, see all with --all`); }
+    if (r.quarantined.length) console.log(`\nchecked one by hand and it's fine? rwrapper trust ${r.quarantined[0]}`);
+    console.log('\npattern matching only: a clean scan is not a guarantee, read skills from sources you do not know before installing them');
+    break;
+  }
+  case 'trust': case 'untrust': {
+    const name = positional[0];
+    if (!name) { console.error(`usage: rwrapper ${cmd} <skill>`); process.exit(1); }
+    const cf = configPath(OUT);
+    const raw = existsSync(cf) ? JSON.parse(readFileSync(cf, 'utf8').replace(/^\uFEFF/, '')) : {};
+    const set = new Set(raw.trust || []);
+    if (cmd === 'trust') set.add(name); else set.delete(name);
+    raw.trust = [...set];
+    mkdirSync(OUT, { recursive: true });
+    writeFileSync(cf, JSON.stringify(raw, null, 2) + '\n');
+    await build();
+    console.log(cmd === 'trust' ? `${name} is trusted: the scan still reports it but no longer quarantines it. run rwrapper apply to update the listing` : `${name} is no longer trusted`);
     break;
   }
   case 'route': {

@@ -87,6 +87,12 @@ a confident route also needs `matched terms / prompt terms >= minCoverage` (0.3)
 
 `prefer` in config.json maps loser to winner. on build the loser leaves the index and its name becomes an alias of the winner, and `rivals.json` lists losers by path and name for the PreToolUse hook, which adds one line when a loser is about to load via Skill or Read
 
+## safety scan
+
+`lib/safety.mjs` walks each skill folder (4 levels deep, up to 200 text files, 512KB each, skipping node_modules and .git) and runs line regexes. high rules: injection phrases, bidi and tag unicode, a download from a bare ip, paste or short-link host piped into a shell, request-catcher hosts and a secret file or env dump sent with curl or nc in the same line. medium rules: any other pipe-to-shell, zero-width chars inside words, tunnel and chat webhook urls, `--dangerously-skip-permissions` or `Bash(*)`, base64 blobs over 400 chars. a hit wrapped in quotes or backticks counts as a skill quoting the trick, and "without telling the user" after a never or not counts as protective. results are cached per file by size and mtime in `safety-cache.json`
+
+on build a skill with a high finding, unless its in `trust`, is taken out of the leaves and the pins, so it leaves the hubs and the index and gets `user-invocable-only`. `safety.json` holds every finding and `quarantine.json` lists quarantined skills by path and name for the same PreToolUse hook that handles rivals. quarantine wins if a skill is in both
+
 ## lint and budget
 
 `lib/lint.mjs` checks each canonical leaf: body over 2,500 tokens (chars / 4), description missing, under 60 chars, over 1,536 or without a "use when" style cue. the budget is `skillListingBudgetFraction` (default 1%) of `contextWindow`. hub descriptions get `(budget × 0.9 − pinned skills) / hubs` chars each, between 250 and 1,000
