@@ -155,6 +155,21 @@ sequenceDiagram
 
 `branches/website/skills` has 20 combined website skills i put together from the ones i had (rmotion, rantislop, rseo, rcopy, raccessibility, rmetadata, rlegal and the rest) plus a form validation skill. `install` adds them next to the hubs and the tree lists them instead of the skills they merged. `playbooks/web.md` gets added to the `rwebsite` hub as an 18 step order for building a whole site
 
+### tracked runs
+
+the playbook is just text, so on its own nothing remembers which stage a site is on or sends work back when a check fails. `rwrapper flow start web` in the project folder writes `.rwrapper/flow.json` with the 18 stages, and from then on the prompt hook tells Claude the stage it's on every turn, with the skill to read, even on prompts like "ok next" that have nothing to route on
+
+```
+rwrapper flow start web
+rwrapper flow                      # where it is, stage by stage
+rwrapper flow done 9               # accessibility done, move to 10
+rwrapper flow back 6 --note "command wraps on mobile"   # QA found a build problem: 6 opens again, then QA reruns
+rwrapper flow redo 3               # restyle later: direction and every stage after it run again
+rwrapper flow stop
+```
+
+once every stage is done the hook stays quiet, except on prompts that land in the rwebsite hub, where it suggests `flow redo 3` in case it's a redesign
+
 where an r-skill builds on someone elses skill that came without a license, it points at `~/.claude/skills/<name>` instead of bundling a copy, and works fine without it
 
 ## commands

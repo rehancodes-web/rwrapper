@@ -246,3 +246,47 @@ test('safety: a malicious skill is quarantined, the hook warns, trust lets it ba
   assert.ok(!existsSync(join(out, 'quarantine.json')), 'hook index is gone once nothing is quarantined');
   assert.ok(JSON.parse(readFileSync(join(out, 'route.json'), 'utf8')).docs.some((d) => d.n === 'pdf-helper'), 'trusted skill is routed again');
 });
+
+test('flow: stages come from the playbook, back reopens the stage and the check, redo reruns the rest', async () => {
+  const { parsePlaybook } = await import('../lib/flow.mjs');
+  const stages = parsePlaybook(readFileSync(join(dirname(RW), '..', 'playbooks', 'web.md'), 'utf8'));
+  assert.equal(stages.length, 18);
+  assert.deepEqual(stages[2].skills, ['rantislop'], 'tools a skill calls on its own are not stages of their own');
+  assert.deepEqual(stages[5].skills, ['rfrontend', 'form-validation-architect']);
+
+  const home = fixtureHome();
+  const proj = mkdtempSync(join(tmpdir(), 'rw-proj-'));
+  mkdirSync(join(proj, 'src'));
+  rw(home, 'build');
+  const flow = (...a) => rw(home, 'flow', ...a, '--dir', proj);
+  const state = () => JSON.parse(readFileSync(join(proj, '.rwrapper', 'flow.json'), 'utf8'));
+  assert.match(flow('start', 'web'), /stage 1 of 18, Discovery/);
+  assert.throws(() => flow('start', 'web'), /already running/);
+  for (let i = 0; i < 14; i++) flow('done');
+  assert.equal(state().stages.find((s) => s.status === 'doing').n, 15);
+  assert.throws(() => flow('back', '6'), /--note/, 'sending work back needs a reason');
+  assert.match(flow('back', '6', '--note', 'command wraps on mobile'), /then stage 15 runs again/);
+  let st = state();
+  assert.equal(st.stages[5].status, 'doing');
+  assert.equal(st.stages[14].status, 'todo');
+  assert.equal(st.stages[6].status, 'done', 'stages between stay done');
+  assert.match(flow('done'), /stage 15 of 18, QA/, 'after the fix the check that found it runs again');
+  assert.equal(state().stages[5].runs, 2);
+
+  // the hook names the stage on any prompt in the project, even one with nothing to route on
+  const hook = (prompt, cwd) => execFileSync(process.execPath, [RW, 'route-hook', '--out', join(home, '.claude', 'rwrapper')], { input: JSON.stringify({ prompt, cwd }), encoding: 'utf8', env: { ...process.env, RWRAPPER_MIN_SCORE: '5' } });
+  const ctx = JSON.parse(hook('ok next', join(proj, 'src'))).hookSpecificOutput.additionalContext;
+  assert.match(ctx, /stage 15 of 18, QA/);
+  assert.match(ctx, /rw flow done 15/);
+  assert.equal(hook('ok next', home), '', 'no flow, nothing said');
+
+  for (let i = 0; i < 4; i++) flow('done');
+  assert.equal(hook('ok next', proj), '', 'a finished flow stays quiet on prompts outside its hub');
+  flow('redo', '3', '--note', 'restyle');
+  st = state();
+  assert.equal(st.stages.filter((s) => s.status === 'done').length, 2);
+  assert.equal(st.stages[2].status, 'doing');
+  assert.match(flow('status'), /▸  3 Direction/);
+  flow('stop');
+  assert.equal(existsSync(join(proj, '.rwrapper')), false);
+});

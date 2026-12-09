@@ -2,6 +2,8 @@
 
 Use this order when the task is a full site or a redesign. For a single change, skip to the row above that fits. Each step names the skill to Read; the paths are in the lists above.
 
+Track the run so no stage gets dropped between prompts: in the project folder run `{{rw}} flow start web`. The prompt hook then names the stage the project is on every turn. Finish a stage with `{{rw}} flow done <n>`. When a check (accessibility, QA, the anti-slop pass, code review) finds a problem from an earlier stage, run `{{rw}} flow back <n> --note "what broke"` so that stage and the check both run again. For a later redesign or restyle, run `{{rw}} flow redo 3`.
+
 1. **Discovery**: who it is for, the one action a visitor should take, constraints. Read `rdiscovery`. No brief yet: ask before designing.
 2. **Brand and voice**: positioning, tone and words to avoid. Read `rbrand`.
 3. **Direction**: pick one committed visual world and say it in a sentence. Read `rantislop` (it calls `impeccable` and `taste-skill`).

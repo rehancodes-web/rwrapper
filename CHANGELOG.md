@@ -2,6 +2,14 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.5.0 · 2026-12-09
+
+- tracked playbook runs. `rwrapper flow start web` writes `.rwrapper/flow.json` in the project with the 18 stages read from playbooks/web.md, and the prompt hook then names the stage the project is on every turn with the skill to read, even on prompts like "ok next" that have nothing to route on
+- `flow done`, `flow back <n> --note` when a check finds a problem from an earlier stage (that stage opens again and the check reruns after it), `flow redo <n>` for a restyle, `flow skip` with a reason, `flow stop`
+- a finished flow stays quiet unless a prompt lands in its hub, then it suggests `flow redo 3` in case it's a redesign
+- the rwebsite hub's playbook says how to start one, with the real command path filled in at build time so it works from the plugin too
+- routing itself didn't change: eval is still 78% top-1, 84% top-3, 91% right hub
+
 ## 0.4.2 · 2026-12-09
 
 - tags now publish to npm straight from the release workflow with trusted publishing, no npm token stored anywhere, and each version gets a provenance link back to the github build

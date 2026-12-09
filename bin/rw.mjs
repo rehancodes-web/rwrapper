@@ -17,6 +17,7 @@ import { loadConfig, configPath, writeDefaultConfig, ignored } from '../lib/conf
 import { learn } from '../lib/learn.mjs';
 import { lintSkills, budget, RULES } from '../lib/lint.mjs';
 import { findConflicts, rivalsIndex, runRivalHook, suggestedPrefer } from '../lib/conflicts.mjs';
+import { startFlow, findFlow, loadFlow, markDone, markSkip, sendBack, redo, stopFlow, statusLines, flowText, playbooks } from '../lib/flow.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
@@ -24,7 +25,7 @@ const argv = process.argv.slice(2);
 const cmd = argv[0] && !argv[0].startsWith('--') ? argv.shift() : (argv.includes('--version') || argv.includes('-v') ? 'version' : 'help');
 const flag = (n) => argv.includes('--' + n);
 const opt = (n, d) => { const i = argv.indexOf('--' + n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
-const VALUED = new Set(['--home', '--out', '--settings', '--days', '--min']);
+const VALUED = new Set(['--home', '--out', '--settings', '--days', '--min', '--note', '--dir']);
 const positional = argv.filter((a, i) => !a.startsWith('--') && !VALUED.has(argv[i - 1]));
 
 const HOME = opt('home', process.env.RWRAPPER_USER_HOME || homedir());
@@ -158,6 +159,16 @@ inspect
   prefer --suggested [--min .85]  take every suggested winner at that score or above
   safety [--all] [--json]     scan every skill folder for injection, hidden text, pipe-to-shell and exfil tricks
   trust <skill>               you checked a quarantined skill by hand: let it back in (untrust <skill> reverses it)
+
+flow (a tracked playbook run for one project, kept in .rwrapper/flow.json)
+  flow start [web] [--force]  start the playbook here. the hook then names the next stage on every prompt
+  flow                        where the run is, stage by stage
+  flow done [n] [--note ..]   the stage in progress (or n) is finished, move on
+  flow back <n> --note ".."   a check found a problem from stage n: reopen it, then run the check again
+  flow redo <n> [--note ..]   redesign or restyle: run stage n and everything after it again
+  flow skip [n] --note ".."   leave a stage out, with the reason
+  flow stop                   delete the run
+  flow [..] --dir <project>   use another project folder (default: here)
 
 build
   build [--with-website]      scan, dedupe, classify, compile hubs + tree (touches nothing else)
@@ -439,6 +450,29 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
     break;
   }
   case 'eval': { need('route.json', 'index'); const r = await evaluate({ root: ROOT, out: OUT, quiet: flag('json') }); if (flag('json')) console.log(JSON.stringify(r, null, 2)); break; }
+  case 'flow': {
+    const [sub = 'status', arg] = positional;
+    const dir = opt('dir', process.cwd()), note = opt('note');
+    try {
+      if (sub === 'start') {
+        const { file, flow } = startFlow(ROOT, dir, arg || 'web', { force: flag('force') });
+        console.log(`started the ${flow.playbook} playbook, ${flow.stages.length} stages, in ${file}`);
+        console.log(flowText(flow, { cmd: 'rwrapper' }));
+        break;
+      }
+      const file = findFlow(dir);
+      if (!file) { console.log(`no flow here. start one with: rwrapper flow start ${playbooks(ROOT).map((p) => p.id).join('|')}`); break; }
+      const say = (flow, line) => { if (line) console.log(line); const t = flowText(flow, { cmd: 'rwrapper' }); console.log(t || 'every stage is done. for a redesign: rwrapper flow redo 3'); };
+      if (sub === 'status') { statusLines(loadFlow(file), file).forEach((l) => console.log(l)); }
+      else if (sub === 'done') { const r = markDone(file, arg, note); say(r.flow, `✓ stage ${r.done.n}, ${r.done.name}`); }
+      else if (sub === 'skip') { const r = markSkip(file, arg, note); say(r.flow, `– stage ${r.skipped.n}, ${r.skipped.name}, skipped`); }
+      else if (sub === 'back') { if (!arg) throw new Error('which stage? rwrapper flow back <n> --note "..."'); const r = sendBack(file, arg, note); say(r.flow, `back to stage ${r.target.n}, ${r.target.name}${r.from ? `, then stage ${r.from.n} runs again` : ''}`); }
+      else if (sub === 'redo') { if (!arg) throw new Error('from which stage? rwrapper flow redo <n>'); const r = redo(file, arg, note); say(r.flow, `stage ${r.from.n} and everything after it will run again`); }
+      else if (sub === 'stop') { stopFlow(file); console.log(`flow deleted (${file})`); }
+      else throw new Error(`unknown flow command "${sub}"`);
+    } catch (e) { console.error('rwrapper flow: ' + e.message); process.exitCode = 1; }
+    break;
+  }
   case 'help': console.log(HELP); break;
   default: console.error(`rwrapper: unknown command "${cmd}"\n`); console.log(HELP); process.exitCode = 1;
 }
