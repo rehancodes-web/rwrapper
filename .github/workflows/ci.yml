@@ -20,18 +20,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macos runs in its own workflow (macos.yml), so a runner queue timeout
+        # there can't fail ci
+        os: [ubuntu-latest, windows-latest]
         node: [18, 20, 22, 24]
-        # macOS runners are short on capacity and keep timing out in the queue,
-        # so macOS only runs on the newest Node. Node versions are covered on
-        # Linux and Windows.
-        exclude:
-          - os: macos-latest
-            node: 18
-          - os: macos-latest
-            node: 20
-          - os: macos-latest
-            node: 22
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

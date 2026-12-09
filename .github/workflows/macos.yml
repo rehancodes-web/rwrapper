@@ -1,0 +1,31 @@
+name: macos
+
+# kept apart from ci: github's macos runners are often short on capacity and
+# jobs can sit in the queue until they time out, which would turn the ci badge
+# red even when the code is fine
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: node 24 · macos-latest
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/check.mjs
+      - run: node --test test/rw.test.mjs
+      - name: demo build
+        run: npm run demo

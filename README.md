@@ -295,7 +295,7 @@ node bin/rw.mjs install
 node --test test/rw.test.mjs
 ```
 
-ci runs the checks, tests and demo build on linux and windows with node 18, 20, 22 and 24, and on macos with node 24
+ci runs the checks, tests and demo build on linux and windows with node 18, 20, 22 and 24. macos runs on its own on node 24, because github's macos runners can wait in the queue long enough to time out
 
 ## contributing
 
