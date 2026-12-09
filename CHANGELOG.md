@@ -2,6 +2,12 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.5.1 · 2026-12-09
+
+- install updates the plugin after adding it. before, an older copy stayed in place and printed a hint, so the new hooks never showed up until you ran `claude plugin update` yourself
+- hubs now name `~/.claude/rwrapper/rw.mjs` for their commands, a small launcher that runs the newest installed plugin copy (0.10.0 beats 0.9.0) or the copy that built it. before, the path was whichever copy ran the build, often npx's cache that npm clears, or a plugin folder named after a version that goes away on update
+- no more DEP0190 warning from node when install calls the claude CLI on Windows
+
 ## 0.5.0 · 2026-12-09
 
 - tracked playbook runs. `rwrapper flow start web` writes `.rwrapper/flow.json` in the project with the 18 stages read from playbooks/web.md, and the prompt hook then names the stage the project is on every turn with the skill to read, even on prompts like "ok next" that have nothing to route on

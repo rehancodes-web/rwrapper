@@ -224,8 +224,12 @@ function need(file, what) {
   return JSON.parse(readFileSync(join(OUT, file), 'utf8'));
 }
 
+// claude is a .cmd shim on Windows, so it needs a shell there. Node warns when args go to a shell
+// separately (DEP0190), so on Windows the fixed, quote-free args are joined into one command line.
 function claude(args) {
-  const r = spawnSync('claude', args, { stdio: 'inherit', shell: process.platform === 'win32' });
+  const r = process.platform === 'win32'
+    ? spawnSync(['claude', ...args].join(' '), { stdio: 'inherit', shell: true })
+    : spawnSync('claude', args, { stdio: 'inherit' });
   return r.status === 0;
 }
 
@@ -310,8 +314,11 @@ switch (cmd) {
       console.log(`${again ? 're-applied' : 'applied'}: ${st.addedOverrides.length} overrides, ${st.addedAllow.length} Read rules, ${st.installed.length} skills installed. Backup: ${st.backup}`);
     }
     if (cmd === 'install' && !flag('no-plugin')) {
-      const ok = claude(['plugin', 'marketplace', 'add', 'rehancodes-web/rwrapper']) && claude(['plugin', 'install', 'rwrapper@rwrapper']);
-      if (!ok) console.log('could not add the plugin with the `claude` CLI. the tree is applied; add the hooks later with:\n  claude plugin marketplace add rehancodes-web/rwrapper\n  claude plugin install rwrapper@rwrapper');
+      // install leaves an older copy in place, so the hooks would stay old: update right after.
+      // update refreshes the marketplace first, so a new release is found without a separate step
+      const ok = claude(['plugin', 'marketplace', 'add', 'rehancodes-web/rwrapper']) && claude(['plugin', 'install', 'rwrapper@rwrapper'])
+        && claude(['plugin', 'update', 'rwrapper@rwrapper']);
+      if (!ok) console.log('could not add the plugin with the `claude` CLI. the tree is applied; add the hooks later with:\n  claude plugin marketplace add rehancodes-web/rwrapper\n  claude plugin install rwrapper@rwrapper\n  claude plugin update rwrapper@rwrapper');
     }
     console.log('start a new Claude Code session to see the new listing. undo any time with: rwrapper undo');
     break;

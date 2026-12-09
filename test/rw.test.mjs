@@ -290,3 +290,21 @@ test('flow: stages come from the playbook, back reopens the stage and the check,
   flow('stop');
   assert.equal(existsSync(join(proj, '.rwrapper')), false);
 });
+
+test('launcher: hubs point at a path that survives updates, and it runs the newest plugin copy', () => {
+  const home = fixtureHome();
+  const out = join(home, '.claude', 'rwrapper');
+  rw(home, 'build', '--with-website');
+  const launcher = join(out, 'rw.mjs').replace(/\\/g, '/');
+  const hub = readFileSync(join(out, 'hubs', 'rwebsite', 'SKILL.md'), 'utf8');
+  assert.ok(hub.includes(`node "${launcher}" flow start web`), 'the hub names the launcher, not the copy that built it');
+  const run = (...a) => execFileSync(process.execPath, [launcher, ...a], { encoding: 'utf8' });
+  assert.match(run('version'), /^\d+\.\d+\.\d+/, 'no plugin installed: falls back to the copy that built it');
+  const plugins = join(home, '.claude', 'plugins', 'cache', 'rwrapper', 'rwrapper');
+  for (const v of ['0.9.0', '0.10.0']) {
+    mkdirSync(join(plugins, v, 'bin'), { recursive: true });
+    writeFileSync(join(plugins, v, 'bin', 'rw.mjs'), `console.log('copy ${v}', process.argv.slice(2).join(' '));\n`);
+  }
+  mkdirSync(join(plugins, '0.99.0'), { recursive: true }); // a half-removed folder with no rw.mjs is skipped
+  assert.equal(run('flow', 'done', '3').trim(), 'copy 0.10.0 flow done 3', '0.10.0 beats 0.9.0, and args pass through');
+});
