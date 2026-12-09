@@ -2,6 +2,12 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.5.2 · 2026-12-09
+
+- the npm page now shows the same readme as github: the ci badge follows main only, and a line under from source says what ci tests
+- ci runs linux and windows on node 18, 20, 22 and 24. macos moved to its own workflow on node 24, because its runners kept timing out in the queue and failing ci when the code was fine
+- nothing about install, routing or the hooks changed
+
 ## 0.5.1 · 2026-12-09
 
 - install updates the plugin after adding it. before, an older copy stayed in place and printed a hint, so the new hooks never showed up until you ran `claude plugin update` yourself
