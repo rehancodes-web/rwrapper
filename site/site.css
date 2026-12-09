@@ -338,3 +338,8 @@ section + section { border-top: 1px solid var(--line); }
 .pip-wall .pip-mouth { transition: d .3s ease; }
 .pip-install { position: absolute; top: -10px; right: var(--edge); bottom: auto; width: clamp(110px, 12vw, 160px); }
 @media (max-width: 720px) { .pip-install { position: static; display: block; width: 100px; margin-bottom: 10px; } .pip-wall { width: 90px; margin-top: -30px; } }
+.cmd-t { overflow-wrap: anywhere; }
+@media (max-width: 360px) {
+  .cmd { flex-wrap: wrap; padding: 14px; }
+  .cmd-b { width: 100%; justify-content: center; }
+}
