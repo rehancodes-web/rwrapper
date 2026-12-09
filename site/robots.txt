@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rehancodes-web.github.io/rwrapper/sitemap.xml

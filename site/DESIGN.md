@@ -1,0 +1,56 @@
+# rwrapper site design
+
+## Positioning (rbrand)
+For Claude Code users with hundreds or thousands of skills who watch the wrong skill get picked, rwrapper is the local skill router that shrinks the always-on listing to 11 hub skills and points each prompt at the right one, unlike trimming the listing down to names, which drops what a skill is for.
+
+Pillars, each with its proof:
+1. **Less context.** The listing went from about 122k tokens to 1.8k, and a session starts at 28-33k instead of 74.6k.
+2. **The right skill.** 84% top 3 and 91% right hub, against 59% for names alone, and 0 of 20 chatty prompts trigger it.
+3. **Nothing leaves the machine.** No model calls, zero dependencies, and undo is exact.
+
+Objections:
+- "Will it break my setup?" `apply` shows the changes first, backs up settings.json, and `undo` restores it exactly.
+- "Will my hidden skills disappear?" They stay in the / menu.
+
+## Voice (rbrand, from README.md)
+The author writes lowercase, with short plain lines, few full stops, real numbers and names, and reasons tucked in with "so". Proper nouns keep their capitals (Claude, Claude Code, GitHub). No hype words, no "seamless", no not-X-but-Y lines.
+
+## Direction (rbrand, rantislop)
+The page is built out of the product's own data: the listing as a wall of real skill names, and the tree as a real outline you can open. It's a light, cool page with a dark ink color for terminal output. Boldness goes in one place: the hero wall of 1,950 names, where everything dims except the 11 hubs.
+
+The plan was checked against the anti-slop list, and these changed:
+- The particle canvas from the first version was replaced by real names. Dots could describe any product; names can only describe this one.
+- A dark hero was dropped, since near-black with one accent is a known cluster. The hero is light and the dark is kept for real terminal output.
+- No cream: the logo's orange on cream is the terracotta cluster, so the paper is a cool grey.
+- No identical feature cards: the tools are a single terminal transcript.
+
+## Tokens (rdesignsystem)
+| token | value | use |
+|---|---|---|
+| --paper | #eef1f4 | page |
+| --paper-2 | #e2e6ec | quiet surfaces |
+| --ink | #10141c | text, terminal ground |
+| --ink-2 | #1a2030 | raised terminal surface |
+| --muted | #566072 | secondary text, 5.6:1 on paper |
+| --line | #cdd3dc | rules |
+| --orange | #e8613a | root, accent fills (logo) |
+| --orange-text | #b23f1c | orange text on paper, 5.4:1 |
+| --blue | #2f6fde | hubs (logo) |
+| --blue-text | #2257bd | blue text on paper, 5.9:1 |
+
+Spacing is on a 4px base. Radius: 8 for chips, 14 for panels, 999 for pills. Shadows: one soft level for panels.
+
+## Type (rtypography)
+- **Register:** industrial and technical, but warm.
+- **Faces:** Mona Sans, a variable sans (wdth 75-125, wght 200-900, OFL), used for everything, with wide 800 for display and condensed for the name wall. JetBrains Mono (OFL) only for real commands and output.
+- **Scale:** ratio 1.333, display set fluidly with clamp up to 6rem.
+- **Loading:** fonts come from Google Fonts CSS with `display=swap`, which is a known deviation from self-hosting. Self-hosting would need the font files downloaded into the repo, so it's left for later.
+
+## Motion (rmotion)
+- **Tier:** rare, the marketing hero. **Purpose:** explanation.
+- **The hero sequence, about 2.3s:**
+  - 0-900ms: the wall reveals top to bottom (clip-path)
+  - 1200ms: non-hub names dim (opacity, 700ms ease-out)
+  - 1400ms: hub names light up and the counter changes
+- **Everything else:** CSS transitions under 300ms for UI, and bars that grow once when seen.
+- **Reduced motion:** the end state is shown with no movement.

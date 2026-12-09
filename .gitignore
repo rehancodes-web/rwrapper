@@ -5,3 +5,6 @@ graphify-out/
 
 # demo build output
 examples/demo-home/.claude/rwrapper/
+
+# local preview config
+site/.claude/
