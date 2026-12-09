@@ -3,7 +3,7 @@
 1. bump the version in `package.json` and `.claude-plugin/plugin.json` (same number in both)
 2. add a `## x.y.z · date` section to CHANGELOG.md
 3. `node scripts/check.mjs` and `node --test test/rw.test.mjs`
-4. commit, then `git tag vx.y.z` and `git push --follow-tags`
+4. commit, then `git tag -a vx.y.z -m vx.y.z` and `git push --follow-tags` (it has to be an annotated tag: `--follow-tags` skips plain ones, and then the release never starts)
 5. the release workflow checks the tag matches, runs the tests, makes the github release from the changelog section and publishes `@rehancodes-web/rwrapper` to npm with provenance. if that version is already on npm it skips the publish, and a failed run can be rerun from the actions tab with the tag
 6. plugin users get it with `claude plugin marketplace update rwrapper` then `claude plugin update rwrapper@rwrapper`
 

@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs\" route-hook",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook.mjs\" route-hook",
             "timeout": 5
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs\" refresh",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook.mjs\" refresh",
             "timeout": 5
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs\" rival-hook",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook.mjs\" rival-hook",
             "timeout": 5
           }
         ]

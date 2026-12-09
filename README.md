@@ -246,6 +246,7 @@ all optional, in `~/.claude/rwrapper/config.json` (`install` writes one with the
 |---|---|
 | `RWRAPPER_MIN_SCORE` | hook threshold, beats `config.json` |
 | `RWRAPPER_HOME` | where the tree is written, same as `--out` |
+| `RWRAPPER_DEBUG` | set to 1 to print the full error when a command fails |
 | `RWRAPPER_USER_HOME` | home folder to read `.claude` from, same as `--home` |
 
 ## privacy
@@ -264,7 +265,10 @@ everything runs on your machine. no network calls, no telemetry, no model calls,
 - **`claude plugin update` says already latest**: run `claude plugin marketplace update rwrapper` first
 - **`'rwrapper' is not recognized` from npx**: you're inside a clone of this repo, so npx looks for the local package. run it from any other folder
 - **hub commands point at an old folder**: that's a hub built before 0.5.1. run `npx @rehancodes-web/rwrapper install` once and it switches to the launcher
-- **want it all gone**: `rwrapper uninstall`, or restore any backup from `~/.claude/rwrapper/backups/`
+- **`settings.json is not valid JSON`**: your `~/.claude/settings.json` has a comment or a trailing comma. Claude Code wants plain JSON there too, so fix that line and run install again. rwrapper stops before changing anything when it can't read the file
+- **`skipped N skills that could not be read`**: those folders have a `SKILL.md` rwrapper couldn't open, often a permissions problem. the rest of the build is fine
+- **something else failed**: run it again with `RWRAPPER_DEBUG=1` in front for the full error, and put that in an [issue](https://github.com/rehancodes-web/rwrapper/issues/new/choose)
+- **want it all gone**: `rwrapper uninstall`, then delete `~/.claude/rwrapper` (it keeps your settings backups and the build). any backup in `~/.claude/rwrapper/backups/` restores settings.json as it was before an apply
 
 ## faq
 

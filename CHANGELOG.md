@@ -2,6 +2,20 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.5.3 · 2026-12-09
+
+- a settings.json with a comment or trailing comma used to crash install with a stack trace. now it stops with one line naming the file and the spot, before anything is changed
+- settings.json saved with a BOM (Notepad does this) is read fine
+- one skill that can't be read no longer stops the whole build or the session-start refresh. it's skipped and named in the build output
+- settings.json, the apply state, config.json and the scan cache are written to a temp file and renamed, so a crash or full disk can't leave them half written
+- apply is all or nothing: if copying a skill fails, everything copied is taken out again and settings.json is left as it was
+- undo removes the settings.json and skills folder apply created on a fresh machine, instead of leaving an empty {} and an empty folder. undo also reads settings.json before removing anything, so a broken file stops it with everything still in place
+- the hooks run from a small entry (bin/hook.mjs) that loads only what each hook needs, and stay quiet before the first build
+- the background rebuild on session start no longer flashes a console window on Windows
+- errors print as one line. RWRAPPER_DEBUG=1 shows the full stack
+- uninstall says where the backups and build folder are, for anyone who wants every trace gone
+- routing didn't change: the eval gives the same numbers as 0.5.2
+
 ## 0.5.2 · 2026-12-09
 
 - the npm page now shows the same readme as github: the ci badge follows main only, and a line under from source says what ci tests

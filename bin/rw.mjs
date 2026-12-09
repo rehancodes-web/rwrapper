@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, readdirSync, unlinkSync } from 'node:fs';
+import { readJSON, writeJSON } from '../lib/fsx.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { scanAll, skillRoots } from '../lib/scan.mjs';
 import { analyze, loadUsage, pinsFromClaudeMd } from '../lib/analyze.mjs';
@@ -18,6 +19,11 @@ import { learn } from '../lib/learn.mjs';
 import { lintSkills, budget, RULES } from '../lib/lint.mjs';
 import { findConflicts, rivalsIndex, runRivalHook, suggestedPrefer } from '../lib/conflicts.mjs';
 import { startFlow, findFlow, loadFlow, markDone, markSkip, sendBack, redo, stopFlow, statusLines, flowText, playbooks } from '../lib/flow.mjs';
+
+// one plain line for anything that goes wrong, not a stack trace. RWRAPPER_DEBUG=1 shows the stack
+const fail = (e) => { console.error('rwrapper: ' + (e?.message || e)); if (process.env.RWRAPPER_DEBUG) console.error(e?.stack); process.exit(1); };
+process.on('uncaughtException', fail);
+process.on('unhandledRejection', fail);
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
@@ -45,7 +51,7 @@ async function build() {
   const cfg = config();
   const extra = flag('with-website') || cfg.website || existsSync(join(OUT, 'with-website')) ? [{ dir: WEB, prefix: '', source: 'rwrapper' }] : [];
   const scanned = await scanAll(HOME, join(OUT, 'cache.json'), extra);
-  const { cached, parsed } = scanned;
+  const { cached, parsed, skipped = [] } = scanned;
   const recs = scanned.recs.filter((r) => !ignored(r.name, cfg.ignore));
   const skillsDir = join(HOME, '.claude', 'skills');
   if (!flag('in-place')) for (const r of recs) if (r.source === 'rwrapper') { r.installFrom = dirname(r.file); r.file = join(skillsDir, r.folder, 'SKILL.md'); }
@@ -100,7 +106,7 @@ async function build() {
     hubs: hubs.length, pins: a.pins, autoClusters: a.auto,
     listing: { beforeChars: before, afterChars: after, beforeTokens: tok(before), afterTokens: tok(after) },
     safety: { scanned: Object.keys(scan).length, flagged: Object.keys(findings).length, quarantined },
-    hubDetail: hubs, withWebsite: extra.length > 0, version: VERSION, ignored: scanned.recs.length - recs.length,
+    hubDetail: hubs, skipped, withWebsite: extra.length > 0, version: VERSION, ignored: scanned.recs.length - recs.length,
     install: recs.filter((r) => r.installFrom).map((r) => ({ n: r.folder, from: r.installFrom })),
   };
   writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(stats, null, 2));
@@ -120,11 +126,15 @@ function printStats(s) {
   for (const h of s.hubDetail) console.log(`    ${h.name.padEnd(10)} ${String(h.leaves).padStart(4)} leaves · desc ${h.descChars} chars · body ${k(h.bodyChars)} chars`);
   console.log(`  listed skills: pinned ${s.pins.length} (${s.pins.slice(0, 12).join(', ')}${s.pins.length > 12 ? ', …' : ''})`);
   console.log(`  skill listing: ~${k(s.listing.beforeTokens)} tokens of names+descriptions → ~${k(s.listing.afterTokens)} tokens`);
+  if (s.skipped?.length) console.log(`  skipped ${s.skipped.length} skill${s.skipped.length > 1 ? 's' : ''} that could not be read: ${s.skipped.slice(0, 5).map((x) => `${x.name} (${x.error.split(':')[0]})`).join(', ')}${s.skipped.length > 5 ? ', …' : ''}`);
   if (s.safety) console.log(`  safety: ${s.safety.scanned} skill folders scanned · ${s.safety.flagged} with findings · ${s.safety.quarantined.length} quarantined${s.safety.quarantined.length ? ' (' + s.safety.quarantined.slice(0, 6).join(', ') + ')' : ''}`);
   console.log(`  output: ${OUT}`);
 }
 
 function staleness() {
+  try { return isStale(); } catch { return true; } // can't tell: rebuild, it's cheap with the cache
+}
+function isStale() {
   const m = join(OUT, 'manifest.json');
   if (!existsSync(m)) return true;
   const built = statSync(m).mtimeMs;
@@ -185,6 +195,7 @@ env
   RWRAPPER_MIN_SCORE          hook threshold, beats config.json (default 13)
   RWRAPPER_HOME               same as --out
   RWRAPPER_USER_HOME          same as --home
+  RWRAPPER_DEBUG=1            print the full error when a command fails
 
 docs: https://github.com/rehancodes-web/rwrapper`;
 
@@ -327,11 +338,12 @@ switch (cmd) {
     if (existsSync(join(OUT, 'state.json'))) { const st = undo({ out: OUT }); console.log(`undone: removed ${st.addedOverrides.length} overrides, ${st.addedAllow.length} rules, ${st.installed.length} installed skills.`); }
     else console.log('nothing applied, settings untouched');
     if (cmd === 'uninstall' && !flag('no-plugin')) claude(['plugin', 'uninstall', 'rwrapper@rwrapper']);
+    if (cmd === 'uninstall' && existsSync(OUT)) console.log(`your settings backups and the build are still in ${OUT}. delete that folder to remove every trace`);
     break;
   }
   case 'refresh': {
     if (!existsSync(join(OUT, 'manifest.json')) || !staleness()) break;
-    spawn(process.execPath, [fileURLToPath(import.meta.url), 'build', '--home', HOME, '--out', OUT], { detached: true, stdio: 'ignore' }).unref();
+    spawn(process.execPath, [fileURLToPath(import.meta.url), 'build', '--home', HOME, '--out', OUT], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
     break;
   }
   case 'route-hook': await runHook(OUT); break;
@@ -356,10 +368,10 @@ the left one is the suggested winner (English, used more, no -2 style suffix). k
       const { a } = await build();
       const pick = suggestedPrefer(findConflicts(a, loadRoute(OUT)), min);
       const cf = configPath(OUT);
-      const raw = existsSync(cf) ? JSON.parse(readFileSync(cf, 'utf8').replace(/^\uFEFF/, '')) : {};
+      const raw = readJSON(cf);
       const before = Object.keys(raw.prefer || {}).length;
       raw.prefer = { ...pick, ...(raw.prefer || {}) }; // your own picks win
-      writeFileSync(cf, JSON.stringify(raw, null, 2) + '\n');
+      writeJSON(cf, raw);
       await build();
       console.log(`took ${Object.keys(raw.prefer).length - before} suggested winners at score ${min}+, they are in "prefer" in ${cf}. losers leave the router and stay in the / menu`);
       break;
@@ -370,10 +382,10 @@ the left one is the suggested winner (English, used more, no -2 style suffix). k
     const known = new Set([...rt.docs.map((d) => d.n), ...Object.keys(config().prefer)]);
     for (const n of [winner, loser]) if (!known.has(n)) { console.error(`rwrapper: no skill called "${n}"`); process.exit(1); }
     const cf = configPath(OUT);
-    const raw = existsSync(cf) ? JSON.parse(readFileSync(cf, 'utf8').replace(/^\uFEFF/, '')) : {};
+    const raw = readJSON(cf);
     raw.prefer = { ...(raw.prefer || {}), [loser]: winner };
     delete raw.prefer[winner];
-    writeFileSync(cf, JSON.stringify(raw, null, 2) + '\n');
+    writeJSON(cf, raw);
     await build();
     console.log(`${winner} now wins over ${loser}. ${loser} is out of the router, and a hook will flag it if it gets loaded. undo by removing it from "prefer" in ${cf}`);
     break;
@@ -396,12 +408,12 @@ the left one is the suggested winner (English, used more, no -2 style suffix). k
     const name = positional[0];
     if (!name) { console.error(`usage: rwrapper ${cmd} <skill>`); process.exit(1); }
     const cf = configPath(OUT);
-    const raw = existsSync(cf) ? JSON.parse(readFileSync(cf, 'utf8').replace(/^\uFEFF/, '')) : {};
+    const raw = readJSON(cf);
     const set = new Set(raw.trust || []);
     if (cmd === 'trust') set.add(name); else set.delete(name);
     raw.trust = [...set];
     mkdirSync(OUT, { recursive: true });
-    writeFileSync(cf, JSON.stringify(raw, null, 2) + '\n');
+    writeJSON(cf, raw);
     await build();
     console.log(cmd === 'trust' ? `${name} is trusted: the scan still reports it but no longer quarantines it. run rwrapper apply to update the listing` : `${name} is no longer trusted`);
     break;
@@ -442,8 +454,8 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
     if (flag('apply')) {
       writeFileSync(join(OUT, 'learned.json'), JSON.stringify({ version: 1, learnedAt: new Date().toISOString(), days, aliases: r.aliases }, null, 2));
       const cf = configPath(OUT);
-      const raw = existsSync(cf) ? JSON.parse(readFileSync(cf, 'utf8').replace(/^\uFEFF/, '')) : {};
-      if (r.replay.suggested.t !== cur) { raw.minScore = r.replay.suggested.t; writeFileSync(cf, JSON.stringify(raw, null, 2) + '\n'); }
+      const raw = readJSON(cf);
+      if (r.replay.suggested.t !== cur) { raw.minScore = r.replay.suggested.t; writeJSON(cf, raw); }
       await build();
       console.log(`\napplied: ${r.aliasCount} aliases written to learned.json${raw.minScore === r.replay.suggested.t ? `, minScore set to ${raw.minScore}` : ', minScore left as is'}, tree rebuilt. undo with: rm ${join(OUT, 'learned.json')}`);
     } else if (r.turns && !flag('json')) console.log('\nnothing written. run `rwrapper learn --apply` to save the aliases and the threshold');

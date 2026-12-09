@@ -308,3 +308,69 @@ test('launcher: hubs point at a path that survives updates, and it runs the newe
   mkdirSync(join(plugins, '0.99.0'), { recursive: true }); // a half-removed folder with no rw.mjs is skipped
   assert.equal(run('flow', 'done', '3').trim(), 'copy 0.10.0 flow done 3', '0.10.0 beats 0.9.0, and args pass through');
 });
+
+test('apply refuses a settings.json it cannot parse, touches nothing, and says which file', () => {
+  const home = fixtureHome();
+  const sf = join(home, '.claude', 'settings.json');
+  const broken = '{ // my comment\n  "theme": "dark",\n}\n';
+  writeFileSync(sf, broken);
+  let err = '';
+  try { rw(home, 'apply'); } catch (e) { err = String(e.stderr); }
+  assert.match(err, /settings\.json is not valid JSON/);
+  assert.doesNotMatch(err, /at JSON\.parse|node:internal/, 'one plain line, no stack trace');
+  assert.equal(readFileSync(sf, 'utf8'), broken, 'settings.json untouched');
+  assert.ok(!existsSync(join(home, '.claude', 'rwrapper', 'state.json')), 'not marked as applied');
+  assert.ok(!existsSync(join(home, '.claude', 'skills', 'rwebsite')), 'no hub copied in');
+});
+
+test('apply reads a settings.json saved with a BOM, like Notepad writes', () => {
+  const home = fixtureHome();
+  const sf = join(home, '.claude', 'settings.json');
+  writeFileSync(sf, '﻿' + JSON.stringify({ theme: 'dark' }));
+  rw(home, 'apply');
+  assert.equal(JSON.parse(readFileSync(sf, 'utf8')).theme, 'dark');
+  rw(home, 'undo');
+  assert.deepEqual(JSON.parse(readFileSync(sf, 'utf8')), { theme: 'dark' });
+});
+
+test('apply then undo on a home with no settings.json and no skills folder leaves neither behind', () => {
+  const home = mkdtempSync(join(tmpdir(), 'rw-empty-'));
+  rw(home, 'apply');
+  assert.ok(existsSync(join(home, '.claude', 'settings.json')));
+  rw(home, 'undo');
+  assert.ok(!existsSync(join(home, '.claude', 'settings.json')), 'the settings.json apply made is gone');
+  assert.ok(!existsSync(join(home, '.claude', 'skills')), 'the skills folder apply made is gone');
+});
+
+test('odd skill folders (SKILL.md that is a folder, empty, no frontmatter) never stop the build', () => {
+  const home = fixtureHome();
+  mkdirSync(join(home, '.claude', 'skills', 'weird', 'SKILL.md'), { recursive: true });
+  mkdirSync(join(home, '.claude', 'skills', 'empty'), { recursive: true });
+  writeFileSync(join(home, '.claude', 'skills', 'empty', 'SKILL.md'), '');
+  mkdirSync(join(home, '.claude', 'skills', 'nofront'), { recursive: true });
+  writeFileSync(join(home, '.claude', 'skills', 'nofront', 'SKILL.md'), 'just some text, no frontmatter');
+  const out = rw(home, 'build');
+  assert.match(out, /rwrapper build: \d+ skills/);
+  const m = JSON.parse(readFileSync(join(home, '.claude', 'rwrapper', 'manifest.json'), 'utf8'));
+  assert.ok(Array.isArray(m.skipped));
+});
+
+test('hook entry: same answer as the cli, quiet before any build and on a bad index', () => {
+  const home = fixtureHome();
+  const out = join(home, '.claude', 'rwrapper');
+  const HOOK = join(dirname(RW), 'hook.mjs');
+  const hook = (cmd, input, extra = {}) => execFileSync(process.execPath, [HOOK, cmd], { input, encoding: 'utf8', env: { ...process.env, RWRAPPER_HOME: out, RWRAPPER_USER_HOME: home, RWRAPPER_MIN_SCORE: '5', ...extra } });
+  const p = JSON.stringify({ prompt: 'audit the sitemap robots and canonical tags for indexing' });
+  assert.equal(hook('route-hook', p), '', 'nothing built yet: quiet');
+  assert.equal(hook('refresh', ''), '', 'nothing built yet: no rebuild');
+  rw(home, 'build');
+  const cli = execFileSync(process.execPath, [RW, 'route-hook', '--out', out], { input: p, encoding: 'utf8', env: { ...process.env, RWRAPPER_MIN_SCORE: '5' } });
+  assert.ok(cli.length > 0);
+  assert.equal(hook('route-hook', p), cli);
+  assert.equal(hook('rival-hook', JSON.stringify({ tool_name: 'Read', tool_input: { file_path: '/tmp/notes.txt' } })), '');
+  assert.equal(hook('route-hook', 'not json at all'), '', 'bad input: quiet');
+  writeFileSync(join(out, 'route.json'), '{ broken');
+  assert.equal(hook('route-hook', p), '', 'broken index: quiet, never blocks the prompt');
+  const hooks = JSON.parse(readFileSync(join(dirname(RW), '..', 'hooks', 'hooks.json'), 'utf8')).hooks;
+  for (const ev of Object.values(hooks)) for (const h of ev[0].hooks) assert.match(h.command, /bin\/hook\.mjs/);
+});
