@@ -21,3 +21,7 @@ branches/website/skills/form-validation-architect                (c) 2025 Erich 
 Skills the r-skills mention but do not bundle are listed in
 branches/website/external-sources.json. They are read from ~/.claude/skills
 only when the user already has them installed.
+
+install also installs graphify (github.com/Graphify-Labs/graphify, Apache-2.0) from PyPI with uv, pipx
+or pip, at the version pinned in lib/graphify.mjs. none of its code is copied into rwrapper, it stays
+graphify's under its own license

@@ -22,6 +22,7 @@ Run the rwrapper CLI for the user and report its output briefly. All of it is lo
 - `conflicts`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" conflicts` and show the top pairs. Run `prefer <winner> <loser>` or `prefer --suggested` only when the user picks.
 - `safety`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" safety` and show what is quarantined and why, with the file and line. Run `trust <skill>` only after the user has read the flagged file and says it is fine.
 - `flow [start web|done <n>|back <n>|redo <n>|skip <n>|stop]`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" flow ... --dir <project folder>` and show the result. Start one when the user builds or redesigns a whole site. `back` and `skip` need `--note` with the reason. Run `stop` only when the user asks, it deletes the run.
+- Code questions in a project: when the session-start note says the project has a graphify graph, run `graphify query "<question>"` before reading files. When it has none, build it with `graphify update .` first.
 - Questions about the tree: if graphify is installed, run `graphify query "<question>" --graph ~/.claude/rwrapper/graph.json`; otherwise Read `~/.claude/rwrapper/tree/index.md`.
 
 Never Read whole hub or tree files to answer a question that one of these commands answers.

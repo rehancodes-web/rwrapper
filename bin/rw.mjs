@@ -157,6 +157,7 @@ setup
   install                     build with the website branch, apply, and add the Claude Code plugin
     [--no-website]            skip the 20 website skills and their scripts, only sort what you have
     [--pin]                   run this exact version's hooks until you install again, no automatic updates
+    [--no-graphify]           don't install graphify (the code graph Claude queries instead of reading files)
   uninstall                   undo everything apply did and remove the plugin
   apply                       install hubs (+ website r-skills), hide leaves from the listing, add Read rules
   undo                        put settings and skills back exactly as before apply
@@ -349,6 +350,12 @@ switch (cmd) {
       console.log(`${again ? 're-applied' : 'applied'}: ${st.addedOverrides.length} overrides, ${st.addedAllow.length} Read rules, ${st.installed.length} skills installed. Backup: ${st.backup}`);
     }
     if (cmd === 'install') {
+      // graphify is part of the default install: Claude queries a code graph instead of opening files
+      if (flag('no-graphify')) console.log('skipping graphify (--no-graphify)');
+      else if (resolve(HOME) !== resolve(homedir())) console.log('skipping graphify: it installs into your real home, not --home');
+      else { const { installGraphify } = await import('../lib/graphify.mjs'); console.log(installGraphify(OUT, HOME)); }
+    }
+    if (cmd === 'install') {
       const { loadPacks } = await import('../lib/packs.mjs');
       const m = JSON.parse(readFileSync(join(OUT, 'manifest.json'), 'utf8'));
       const own = m.skills - (m.install?.length || 0);
@@ -391,6 +398,7 @@ switch (cmd) {
     if (existsSync(join(OUT, 'state.json'))) { const st = undo({ out: OUT }); console.log(`undone: removed ${st.addedOverrides.length} overrides, ${st.addedAllow.length} rules, ${st.installed.length} installed skills.`); }
     else console.log('nothing applied, settings untouched');
     if (cmd === 'uninstall' && !flag('no-plugin')) claude(['plugin', 'uninstall', 'rwrapper@rwrapper']);
+    if (cmd === 'uninstall' && !flag('no-graphify')) { const { uninstallGraphify } = await import('../lib/graphify.mjs'); const m = uninstallGraphify(OUT); if (m) console.log(m); }
     if (cmd === 'uninstall' && existsSync(OUT)) console.log(`your settings backups and the build are still in ${OUT}. delete that folder to remove every trace`);
     break;
   }

@@ -468,3 +468,34 @@ test('eval skips prompts whose expected skills are not installed', () => {
   assert.ok(r.skipped.length > 0);
   assert.equal(r.n + r.skipped.length, JSON.parse(readFileSync(join(dirname(RW), '..', 'test', 'prompts.json'), 'utf8')).length);
 });
+
+test('graphify: the session note points at the graph, at building one, or says nothing', async () => {
+  const { graphifyNote } = await import('../lib/graphify.mjs');
+  const home = mkdtempSync(join(tmpdir(), 'rwg-'));
+  const proj = join(home, 'proj'), plain = join(home, 'plain');
+  mkdirSync(join(proj, '.git'), { recursive: true }); mkdirSync(plain);
+  assert.equal(graphifyNote(proj, home), '', 'quiet when the graphify skill is not installed');
+  mkdirSync(join(home, '.claude', 'skills', 'graphify'), { recursive: true });
+  writeFileSync(join(home, '.claude', 'skills', 'graphify', 'SKILL.md'), '---\nname: graphify\n---\n');
+  assert.match(graphifyNote(proj, home), /no graphify graph yet.*graphify update \./);
+  assert.equal(graphifyNote(plain, home), '', 'not a project');
+  assert.equal(graphifyNote(home, home), '', 'never in the home folder');
+  mkdirSync(join(proj, 'graphify-out')); writeFileSync(join(proj, 'graphify-out', 'graph.json'), '{}');
+  assert.match(graphifyNote(proj, home), /has a graphify graph.*graphify query/);
+});
+
+test('graphify: the session hook sends the note, and "graphify": false turns it off', () => {
+  const home = fixtureHome();
+  rw(home, 'build');
+  const out = join(home, '.claude', 'rwrapper');
+  mkdirSync(join(home, '.claude', 'skills', 'graphify'), { recursive: true });
+  writeFileSync(join(home, '.claude', 'skills', 'graphify', 'SKILL.md'), '---\nname: graphify\n---\n');
+  const proj = join(home, 'proj'); mkdirSync(join(proj, '.git'), { recursive: true });
+  writeFileSync(join(out, 'packs.json'), JSON.stringify({ decision: 'no' }));
+  const HOOK = join(dirname(RW), 'hook.mjs');
+  const env = { ...process.env, RWRAPPER_USER_HOME: home, RWRAPPER_HOME: out };
+  const run = () => execFileSync(process.execPath, [HOOK, 'refresh'], { encoding: 'utf8', env, input: JSON.stringify({ cwd: proj }) });
+  assert.match(JSON.parse(run()).hookSpecificOutput.additionalContext, /graphify update \./);
+  writeFileSync(join(out, 'config.json'), JSON.stringify({ graphify: false }));
+  assert.equal(run(), '');
+});

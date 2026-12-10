@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="site.css?v=6a1d">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"rwrapper","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"A Claude Code plugin that sorts every installed skill into a graph of hub skills, hides the leaves from the always-on listing and routes each prompt to the right skill locally.","url":"https://rehancodes-web.github.io/rwrapper/","downloadUrl":"https://www.npmjs.com/package/@rehancodes-web/rwrapper","codeRepository":"https://github.com/rehancodes-web/rwrapper","license":"https://opensource.org/licenses/MIT","softwareVersion":"0.6.0","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"rwrapper","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"A Claude Code plugin that sorts every installed skill into a graph of hub skills, hides the leaves from the always-on listing and routes each prompt to the right skill locally.","url":"https://rehancodes-web.github.io/rwrapper/","downloadUrl":"https://www.npmjs.com/package/@rehancodes-web/rwrapper","codeRepository":"https://github.com/rehancodes-web/rwrapper","license":"https://opensource.org/licenses/MIT","softwareVersion":"0.7.0","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
 </script>
 <script src="data.js?v=6a1d" defer></script>
 <script src="site.js?v=6a1d" defer></script>
@@ -59,7 +59,7 @@
   <section class="hero" aria-labelledby="hero-h">
     <div class="wrap hero-in">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>open source Claude Code plugin · v0.6.0</p>
+        <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>open source Claude Code plugin · v0.7.0</p>
         <h1 id="hero-h">1,985 skills installed.<br><span class="grad">Claude reads 11.</span></h1>
         <p class="lede">Past a few hundred skills, Claude Code cuts most skill descriptions and starts guessing from names. rwrapper sorts every skill on your laptop into a graph, so Claude loads 11 hubs and walks straight to the one skill your prompt needs.</p>
         <div class="install-strip">
@@ -148,6 +148,7 @@
           <li><span class="t-dot" aria-hidden="true"></span><div><b>Builds the graph</b><p>Folds duplicates, sorts the rest into 11 hubs and their branches, and writes it all inside <code>~/.claude/rwrapper</code>.</p></div></li>
           <li><span class="t-dot" aria-hidden="true"></span><div><b>Backs up, then applies</b><p>Copies <code>settings.json</code> first, installs the hubs and sets the other skills to user-invocable-only, so they leave the listing but stay in your / menu.</p></div></li>
           <li><span class="t-dot" aria-hidden="true"></span><div><b>Adds the prompt hook</b><p>Installs the Claude Code plugin. From your next session, each prompt gets one line naming the right skill, and only when the match is strong.</p></div></li>
+          <li><span class="t-dot" aria-hidden="true"></span><div><b>Adds graphify</b><p>Installs <a href="https://github.com/Graphify-Labs/graphify">graphify</a> if you don't have it. In a code project Claude queries its graph before opening files, so a question about the code costs one lookup instead of whole files. Skip it with <code>--no-graphify</code>.</p></div></li>
           <li class="t-end"><span class="t-dot" aria-hidden="true"></span><div><b>Start a new session</b><p>Claude now sees 11 hubs instead of every skill. <code>uninstall</code> puts your settings back exactly.</p></div></li>
         </ol>
         <figure class="term" aria-label="What a new session looks like after install">
@@ -268,7 +269,7 @@
         <details><summary>What is rwrapper?</summary><p>A Claude Code plugin that sorts every installed skill into a graph of 11 hub skills, hides the rest from the listing Claude loads each session and routes each prompt to the skill that fits.</p></details>
         <details><summary>Who is it for?</summary><p>Anyone with more than a few hundred skills installed, usually from skill packs. With a small library the listing already fits and you won't see much difference.</p></details>
         <details><summary>Does it delete my skills?</summary><p>No. Hidden skills are set to user-invocable-only, so they're out of the listing and still in your / menu. apply backs up settings.json first and undo puts it back exactly.</p></details>
-        <details><summary>Does anything leave my machine?</summary><p>No model calls, no API keys, no telemetry. The one command that downloads anything is <code>rwrapper pack add</code>, which fetches the skill packs you pick with git. A check in CI fails if any other code could reach the network. Sorting, dedupe and routing are plain code with zero dependencies.</p></details>
+        <details><summary>Does anything leave my machine?</summary><p>No model calls, no API keys, no telemetry. Only two things download: <code>rwrapper pack add</code>, which fetches the skill packs you pick with git, and install fetching graphify from PyPI if you don't have it. A check in CI fails if any other code could reach the network. Sorting, dedupe and routing are plain code with zero dependencies.</p></details>
         <details><summary>What does it cost in tokens?</summary><p>Building the graph costs nothing. The listing Claude loads goes from about 122k tokens to about 1.8k, and the hook adds one short line when it finds a strong match.</p></details>
         <details><summary>What if it points at the wrong skill?</summary><p>The hook names a likely skill and a close second, and Claude reads it and decides. On a weak match it says nothing. <code>conflicts</code> and <code>prefer</code> settle skills that keep stealing each other's prompts.</p></details>
         <details><summary>How do I update or remove it?</summary><p>Run the install command again to update. <code>npx @rehancodes-web/rwrapper uninstall</code> takes out only the keys it added.</p></details>
@@ -296,7 +297,7 @@
 
 <footer class="foot">
   <div class="wrap foot-in">
-    <span>rwrapper 0.6.0 · MIT · type: Geist and Geist Mono (OFL)</span>
+    <span>rwrapper 0.7.0 · MIT · type: Geist and Geist Mono (OFL)</span>
     <nav aria-label="Project links">
       <a href="https://github.com/rehancodes-web/rwrapper">GitHub</a>
       <a href="https://www.npmjs.com/package/@rehancodes-web/rwrapper">npm</a>

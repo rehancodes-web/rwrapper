@@ -97,6 +97,7 @@ full breakdown and the known misses in [docs/BENCHMARKS.md](docs/BENCHMARKS.md)
 - **finds duplicates**: sha1 for exact copies and MinHash with LSH for near copies, so 6 translated or renamed copies of one skill become 1
 - **sorts everything**: 10 sections and about 90 subsections, pack prefixes like `gsd-` decide first, and whatever fits nowhere gets clustered into `rmisc`. a skill needs the subsection's word in its name or twice in its description to get placed, so one stray keyword doesnt drag it into the wrong hub
 - **grows hubs from your skills**: when 6 or more skills share a field the built-in sections dont know (like 8 game dev skills), they get their own hub, `rgame` and so on. built-in hubs with only 1 or 2 of your skills fold into `rmisc` once you have 30+ skills, so the listing doesnt fill up with near empty hubs
+- **comes with graphify**: install adds [graphify](https://github.com/Graphify-Labs/graphify), which turns a codebase into a graph, and every session Claude gets told to query it before opening files, or to build it first with `graphify update .` (a few seconds, no model calls). so a question about the code costs one query instead of reading 5 whole files. off with `"graphify": false` or `install --no-graphify`
 - **offers packs to small libraries**: under 300 skills, Claude asks you once whether to fetch 16 public skill packs (about 630 skills) from their own GitHub repos and graph them with yours, or stay with what you have. `rwrapper pack list` shows them
 - **writes hub skills**: each hub description is picked to cover as many of its skills as it can, sized so the hubs and pinned skills fit the listing budget of your context window. small subsections go inline and big ones get their own tree file
 - **hides the leaves**: `apply` sets them to `user-invocable-only`, so theyre still in the / menu but out of the listing. Claude reaches them through the hub it loads, which lists every skill in it with its path, and the hook line is only a shortcut on top of that
@@ -206,7 +207,7 @@ where an r-skill builds on someone elses skill that came without a license, it p
 
 `rw` works as a short name. inside a session every one of these is `/rwrapper <command>`
 
-options: `--home <dir>`, `--out <dir>`, `--settings <file>`, `--version`. `install` and `uninstall` take `--no-plugin` to skip the plugin step, `install --no-website` skips the website branch and `install --pin` keeps the plugin on that exact version (see [SECURITY.md](SECURITY.md)), `build` takes `--no-safety` to skip the scan
+options: `--home <dir>`, `--out <dir>`, `--settings <file>`, `--version`. `install` and `uninstall` take `--no-plugin` to skip the plugin step, `install --no-website` skips the website branch, `install --no-graphify` skips graphify and `install --pin` keeps the plugin on that exact version (see [SECURITY.md](SECURITY.md)), `build` takes `--no-safety` to skip the scan
 
 ## configuration
 
@@ -255,7 +256,7 @@ all optional, in `~/.claude/rwrapper/config.json` (`install` writes one with the
 
 ## privacy
 
-everything runs on your machine. no telemetry, no model calls, no API keys, and no network except `rwrapper pack add`, which fetches the packs you pick with git. `node scripts/check.mjs` checks that and fails if anything else in the code could reach the network. it reads skill files and `~/.claude.json` for use counts and writes inside `~/.claude/rwrapper`. `rwrapper learn` also reads your session logs in `~/.claude/projects`, only when you run it and say yes, and keeps skill names and stemmed words, never your prompts. the safety scan reads the text files in each skill folder and never runs them. `apply` is the only thing that changes `settings.json` and it backs it up first. details in [SECURITY.md](SECURITY.md)
+everything runs on your machine. no telemetry, no model calls, no API keys, and no network except `rwrapper pack add`, which fetches the packs you pick with git, and `install` getting graphify from PyPI when you dont have it. `node scripts/check.mjs` checks that and fails if anything else in the code could reach the network. it reads skill files and `~/.claude.json` for use counts and writes inside `~/.claude/rwrapper`. `rwrapper learn` also reads your session logs in `~/.claude/projects`, only when you run it and say yes, and keeps skill names and stemmed words, never your prompts. the safety scan reads the text files in each skill folder and never runs them. `apply` is the only thing that changes `settings.json` and it backs it up first. details in [SECURITY.md](SECURITY.md)
 
 ## troubleshooting
 

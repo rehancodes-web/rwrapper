@@ -31,10 +31,11 @@ for (const f of j('package.json').files) if (!existsSync(join(ROOT, f))) errs.pu
 
 // "no network calls" should be checkable, not just claimed. the runtime code may not load a network
 // module or call fetch, and the only programs it may start are node itself, the claude CLI (for
-// plugin install) and git, which only lib/packs.mjs runs, for `rwrapper pack add`
+// plugin install), git, which only lib/packs.mjs runs, for `rwrapper pack add`, and in lib/graphify.mjs
+// the installers for graphify (uv, pipx, pip) through run(), which refuses anything not in its BINS list
 const NET = /\bfetch\s*\(|['"]node:(https?|http2|net|tls|dgram|dns)['"]|['"](https?|net|tls|dgram|dns)['"]\s*\)|\bWebSocket\b|\bXMLHttpRequest\b/;
 const SPAWN = /\b(spawn|spawnSync|exec|execSync|execFile|execFileSync|fork)\s*\(/g;
-const ALLOWED_SPAWN = { 'bin/hook.mjs': ['process.execPath'], 'bin/rw.mjs': ['process.execPath', "'claude'", "['claude'"], 'lib/packs.mjs': ["'git'"] };
+const ALLOWED_SPAWN = { 'bin/hook.mjs': ['process.execPath'], 'bin/rw.mjs': ['process.execPath', "'claude'", "['claude'"], 'lib/packs.mjs': ["'git'"], 'lib/graphify.mjs': ['bin,'] };
 for (const dir of ['bin', 'lib']) {
   for (const f of readdirSync(join(ROOT, dir)).filter((f) => f.endsWith('.mjs'))) {
     const rel = dir + '/' + f, src = readFileSync(join(ROOT, dir, f), 'utf8');
@@ -44,6 +45,12 @@ for (const dir of ['bin', 'lib']) {
       if (!(ALLOWED_SPAWN[rel] || []).some((a) => arg.startsWith(a))) errs.push(`${rel} starts a program it is not allowed to: ${arg.slice(0, 40)}`);
     }
   }
+}
+
+{
+  const g = readFileSync(join(ROOT, 'lib', 'graphify.mjs'), 'utf8').match(/const BINS = new Set\(\[([^\]]*)\]\)/);
+  const bins = g ? g[1].replace(/['\s]/g, '').split(',').sort().join(',') : '';
+  if (bins !== 'graphify,pipx,py,python,python3,uv') errs.push(`lib/graphify.mjs may start: ${bins || '?'}, expected graphify, uv, pipx and python only`);
 }
 
 for (const d of readdirSync(join(ROOT, 'branches', 'website', 'skills'))) {

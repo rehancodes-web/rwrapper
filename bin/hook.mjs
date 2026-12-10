@@ -33,7 +33,9 @@ switch (process.argv[2]) {
   case 'refresh': {
     const m = join(OUT, 'manifest.json');
     if (!existsSync(m)) break;
-    await offerPacks(m);
+    // what Claude gets told at session start, sent as one block
+    const notes = [await offerPacks(m), await graphifyHint()].filter(Boolean);
+    if (notes.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: notes.join('\n\n') } }));
     const { skillRoots } = await import('../lib/scan.mjs');
     if (!stale(statSync(m).mtimeMs, skillRoots(HOME))) break;
     spawn(process.execPath, [CLI, 'build', '--home', HOME, '--out', OUT], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
@@ -58,14 +60,35 @@ async function offerPacks(manifestFile) {
   const { loadPacks, savePacks, offerText } = await import('../lib/packs.mjs');
   const { loadConfig } = await import('../lib/config.mjs');
   const st = loadPacks(OUT);
-  if (st.decision || (st.offered || 0) >= 3) return;
+  if (st.decision || (st.offered || 0) >= 3) return '';
   const lim = loadConfig(OUT).smallLibrary;
   const m = JSON.parse(readFileSync(manifestFile, 'utf8'));
   const own = m.skills - (m.install?.length || 0);
-  if (!lim || own >= lim) return;
+  if (!lim || own >= lim) return '';
   st.offered = (st.offered || 0) + 1;
   savePacks(OUT, st);
   const launcher = existsSync(join(OUT, 'rw.mjs')) ? join(OUT, 'rw.mjs') : CLI; // the short path, kept current by install
   const cmd = `node "${launcher.replace(/\\/g, '/')}"`;
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: offerText({ skills: own, hubs: m.hubs, cmd }) } }));
+  return offerText({ skills: own, hubs: m.hubs, cmd });
+}
+
+// graphify is the default way to look around a codebase: point Claude at the graph if the project
+// has one, or at building it if it doesn't. off with "graphify": false in config.json
+async function graphifyHint() {
+  const { loadConfig } = await import('../lib/config.mjs');
+  if (loadConfig(OUT).graphify === false) return '';
+  const input = await stdinJSON();
+  const { graphifyNote } = await import('../lib/graphify.mjs');
+  return graphifyNote(input.cwd || process.cwd(), HOME, OUT);
+}
+
+// hook input arrives on stdin as JSON. a terminal or an empty pipe gives {}
+function stdinJSON() {
+  if (process.stdin.isTTY) return Promise.resolve({});
+  return new Promise((res) => {
+    let s = '';
+    const done = () => { try { res(JSON.parse(s || '{}')); } catch { res({}); } };
+    process.stdin.setEncoding('utf8').on('data', (d) => { s += d; }).on('end', done).on('error', () => res({}));
+    setTimeout(done, 300).unref();
+  });
 }

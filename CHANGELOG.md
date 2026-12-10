@@ -2,6 +2,14 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.7.0 · 2026-12-10
+
+- install now installs graphify too (Apache-2.0, pinned to 0.9.100) with uv, pipx or pip, whichever is there, and runs graphify's own installer for its Claude skill. if you already have it nothing changes. `--no-graphify` skips it
+- graphify is the default for looking around code: at session start Claude gets told to query the project's graph before opening files, or to build one with `graphify update .` (about 3s, no model calls) when theres none yet. quiet in folders that arent projects and in your home folder, off with `"graphify": false` in config.json
+- if the installer's bin folder isnt on PATH yet, rwrapper finds graphify there and gives Claude the full path
+- uninstall takes graphify out only if rwrapper installed it
+- check.mjs makes sure the graphify code only ever starts graphify, uv, pipx or python
+
 ## 0.6.0 · 2026-12-10
 
 - hubs grow from what you have installed. 6 or more skills in a field the built-in sections dont cover get their own hub (8 game skills became `rgame`), and built-in hubs holding only 1 or 2 of your skills fold into `rmisc` once you have 30+
