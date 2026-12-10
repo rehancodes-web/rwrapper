@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // rwrapper CLI. Everything here runs locally with zero model calls.
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, readdirSync, unlinkSync, rmSync, cpSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, readdirSync, unlinkSync, rmSync, cpSync, mkdtempSync } from 'node:fs';
 import { readJSON, writeJSON } from '../lib/fsx.mjs';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { scanAll, skillRoots } from '../lib/scan.mjs';
 import { analyze, loadUsage, pinsFromClaudeMd } from '../lib/analyze.mjs';
 import { compile } from '../lib/compile.mjs';
@@ -64,7 +64,7 @@ async function build() {
   const names = new Set(recs.map((r) => r.name));
   const userPins = existsSync(join(OUT, 'pins.txt')) ? readFileSync(join(OUT, 'pins.txt'), 'utf8').split(/\s+/).filter(Boolean) : [];
   const pins = [...pinsFromClaudeMd(HOME, names), ...userPins, ...cfg.pins.filter((n) => names.has(n))];
-  const a = analyze(recs, { usage, merged, pins, nearDup: cfg.nearDuplicate });
+  const a = analyze(recs, { usage, merged, pins, nearDup: cfg.nearDuplicate, alsoRatio: cfg.alsoRatio });
   mkdirSync(OUT, { recursive: true });
   const mergedCounts = Object.fromEntries(Object.entries(merged).map(([n, s]) => [n, s.length]));
   // same-job rivals the user ranked: the loser leaves the router, its name becomes an alias of the winner
@@ -167,6 +167,7 @@ setup
   pack remove [id ...]        take out exactly the skill folders a pack added
   pack no                     stay with your own skills, rwrapper stops offering the packs
     [--apply]                 with pack add or pack no: also apply the tree if it isn't applied yet
+  demo                        see the hubs, token savings and routing on your library before installing, changes nothing
   report                      numbers only (no skill names or prompts) to paste into a github issue
   graphify [on|off]           install graphify (the code graph Claude queries), or remove it and stop the session note
 
@@ -530,6 +531,32 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
     for (const f of show) console.log(`  ${f.n.padEnd(40)} ${String(f.body).padStart(6)} tok  ${f.issues.join(', ')}`);
     console.log('');
     printBudget(budget(SETTINGS, stats.listing.afterTokens), config().contextWindow);
+    break;
+  }
+  case 'demo': {
+    // see what rwrapper does before installing anything: graph your own library (or the bundled
+    // demo skills if you have few) into a temp folder, show the listing before and after and a few
+    // routed prompts. nothing in ~/.claude changes
+    const { skillRoots } = await import('../lib/scan.mjs');
+    let own = 0;
+    for (const r of skillRoots(HOME)) { try { own += readdirSync(r.dir).length; } catch {} }
+    const mine = own >= 20 && !flag('sample');
+    const home = mine ? HOME : join(ROOT, 'examples', 'demo-home');
+    const tmp = mkdtempSync(join(tmpdir(), 'rwrapper-demo-'));
+    console.log(mine ? `graphing your ${own} installed skills into a temp folder, nothing in ~/.claude changes...` : flag('sample') ? 'running on the 35 bundled demo skills...' : `you have ${own} skills, so this runs on the 35 bundled demo skills...`);
+    execFileSync(process.execPath, [fileURLToPath(import.meta.url), 'build', '--home', home, '--out', tmp, '--with-website'], { stdio: 'ignore' });
+    const m = JSON.parse(readFileSync(join(tmp, 'manifest.json'), 'utf8'));
+    const rt = loadRoute(tmp);
+    const k = (x) => (x >= 1000 ? (x / 1000).toFixed(1) + 'k' : String(x));
+    console.log(`\n${m.skills} skills → ${m.hubs} hubs. the listing Claude loads every session: ~${k(m.listing.beforeTokens)} → ~${k(m.listing.afterTokens)} tokens\n`);
+    const hubs = readdirSync(join(tmp, 'hubs'));
+    for (const h of hubs) { const d = readFileSync(join(tmp, 'hubs', h, 'SKILL.md'), 'utf8').match(/^description: "?(.*?)"?$/m)?.[1] || ''; console.log(`  ${h.padEnd(11)} ${d.replace(/^Hub for /, '').slice(0, 110)}`); }
+    const prompts = mine ? ['fix the failing test in my auth module', 'make the landing page hero animate on scroll', 'write a SQL migration that adds an index', 'audit this repo for leaked secrets', 'turn these notes into a slide deck']
+      : JSON.parse(readFileSync(join(ROOT, 'examples', 'demo-prompts.json'), 'utf8')).slice(0, 5).map((x) => (Array.isArray(x) ? x[0] : x.prompt || x));
+    console.log('\nprompts routed the way the hook would:');
+    for (const p of prompts) { const r = route(String(p), rt); const h = r.hits[0]; console.log(`  "${String(p).slice(0, 52)}" → ${h ? `${h.n} (${h.h})` : 'nothing strong enough, hook stays quiet'}`); }
+    console.log(`\nto use it for real: npx @rehancodes-web/rwrapper install   (backs up settings.json, undo reverses it)`);
+    rmSync(tmp, { recursive: true, force: true });
     break;
   }
   case 'report': {

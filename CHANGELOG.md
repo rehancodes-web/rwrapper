@@ -2,6 +2,13 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.11.0 · 2026-12-10
+
+- skills that fit two hubs about as well show up in both. the router keeps one home, the second hub lists them under "also relevant here". on the 25 packs that's 200 of 2,016 skills, and it rescues 32 that were filed in a hub the pack authors wouldn't pick: 88.2% → 91.1% reachable. 93.0% → 93.8% on my library. listing size and routing unchanged. `alsoRatio` in config.json tunes it, 1.01 turns it off
+- `rwrapper demo` graphs your skills (or the 35 bundled demo skills if you have under 20) into a temp folder and shows the hubs, the listing before and after and where 5 prompts would go, without touching ~/.claude. the demo skills ship in the npm package now
+- measured graphify on code i didnt write: 16 questions over requests, express and gin, 34.5k tokens through the graph against 182.9k reading the 2 files each answer pointed to. right function named on 14 of 16
+- accuracy numbers now also say how they look hub by hub, because 871 of the 1,128 pack labels are security: 92% averaged over hubs on the packs, 94% on my library
+
 ## 0.10.0 · 2026-12-10
 
 - the first question looks at the project you're in and puts "Recommended for this project" first. it reads file names and package.json, requirements.txt and pyproject.toml only, nothing gets run, so a Next.js app with Supabase gets coding, web and data (904 skills) instead of all 2,086. empty folders and your home folder get no pick

@@ -630,3 +630,25 @@ test('domain picks come from the project files, and the question puts them first
   assert.match(say, /graphify query/, 'small libraries hear about graphify savings');
   assert.doesNotMatch(P.offerText({ skills: 12, cmd: 'rw' }), /Recommended/);
 });
+
+test('demo graphs into a temp folder and leaves ~/.claude alone', () => {
+  const home = mkdtempSync(join(tmpdir(), 'rw-demo-'));
+  const out = rw(home, 'demo');
+  assert.match(out, /bundled demo skills/);
+  assert.match(out, /skills → \d+ hubs/);
+  assert.match(out, /prompts routed the way the hook would/);
+  assert.equal(existsSync(join(home, '.claude', 'rwrapper')), false, 'nothing written to the home');
+});
+
+test('a skill that fits two hubs is listed in the second one too, the router keeps one home', () => {
+  const home = fixtureHome();
+  const put = (n, d) => { mkdirSync(join(home, '.claude', 'skills', n), { recursive: true }); writeFileSync(join(home, '.claude', 'skills', n, 'SKILL.md'), `---\nname: ${n}\ndescription: ${d}\n---\n\n${d}\n`); };
+  put('kubernetes-pod-security-hardening', 'Harden Kubernetes pod security: RBAC, network policies, seccomp and container escape detection with Falco on the cluster, deployed with Helm and Terraform.');
+  mkdirSync(join(home, '.claude', 'rwrapper'), { recursive: true });
+  writeFileSync(join(home, '.claude', 'rwrapper', 'config.json'), JSON.stringify({ alsoRatio: 0.5 }));
+  rw(home, 'build');
+  const out = join(home, '.claude', 'rwrapper');
+  const d = JSON.parse(readFileSync(join(out, 'route.json'), 'utf8')).docs.find((x) => x.n === 'kubernetes-pod-security-hardening');
+  assert.ok(d.a && d.a !== d.h, 'has a second hub');
+  assert.match(readFileSync(join(out, 'hubs', d.a, 'SKILL.md'), 'utf8'), /## also relevant here[\s\S]*kubernetes-pod-security-hardening[\s\S]*filed under/);
+});

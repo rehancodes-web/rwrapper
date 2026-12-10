@@ -30,6 +30,8 @@ there's a [site](https://rehancodes-web.github.io/rwrapper/) where Pip, the litt
 
 ## get started
 
+want to see it first? `npx @rehancodes-web/rwrapper demo` graphs your skills into a temp folder and shows the hubs, the listing before and after and where 5 prompts would go. nothing in `~/.claude` changes
+
 ```
 npx @rehancodes-web/rwrapper install
 ```
@@ -64,12 +66,14 @@ no skills of your own to spare? `npm run demo` builds a tree from the 35 made up
 
 - 1,974 skills scanned in 3.8s the first time and 1.1s after that from the cache
 - 384 exact duplicates and 230 near duplicates found, and 125 skills folded into the website r-skills
-- 1,251 skills left, sorted into 14 hubs. 93% of them land in the hub i'd put them in, checked against 128 i sorted by hand
+- 1,251 skills left, sorted into 14 hubs. 93% of them land in the hub i'd put them in, checked against 128 i sorted by hand, and 94% averaged hub by hub
+- on all 25 packs, checked against the folder each pack's own authors filed the skill under (1,128 skills): 88% right hub, 92% averaged hub by hub so the 871 security skills dont drown out the rest, and 91% reachable once skills that fit two hubs also show up in the second one
 - listing goes from about 122k tokens of names and descriptions down to about 1.8k, which fits the 2k budget of a 200k context model
 - router gets the right skill in the top 3 on 94% of the test prompts and the right hub on 97%, names alone get 59%. i wrote those 32 prompts myself so take it as a sanity check, not a benchmark
 - on the 35-skill demo library in `examples/demo-home` its 84% top 3, scored with `examples/demo-prompts.json` because the main answer key names skills only my machine has. `rwrapper eval` now skips prompts whose answer isnt installed instead of counting them as misses
 - hook fires on 0 of 20 chatty prompts like "thanks" or "push it"
 - graphify on this repo: 6 code questions came to about 12.6k tokens through `graphify query`, against 52.7k for reading just the 2 files each answer pointed to. 5 of the 6 were cheaper through the graph, the one about the small minhash file was cheaper to just read. with a small skill library this is where most of the saving is
+- graphify on code i didnt write: 16 questions over requests (Python), express (JS) and gin (Go) came to 34.5k tokens through the graph against 182.9k reading the 2 files each answer pointed to, cheaper on all 16. the answer named the right function on 14 of them, it missed proxy settings in requests and route groups in gin
 - a new session started at 28k to 33k tokens of context instead of 74.6k
 - replayed on 2,282 of my real prompts, the hook would have spoken on 639 of them with the old rule and only 9 of those were followed by the skill it named. long pasted briefs piled up score on a few common words. a density check took that to 141, keeping 5 of the 9
 - `rwrapper lint` found 324 skills over 2,500 tokens and 655 whose description never says when to use them
@@ -97,6 +101,7 @@ full breakdown and the known misses in [docs/BENCHMARKS.md](docs/BENCHMARKS.md)
 
 - **finds duplicates**: sha1 for exact copies and MinHash with LSH for near copies, so 6 translated or renamed copies of one skill become 1
 - **sorts everything**: 13 sections and about 140 subsections, including cybersecurity (`rcyber`: pentest, red team, AD, DFIR, malware, cloud security, smart contracts, GRC), data (`rdata`: SQL, Postgres, Excel, financial models, pandas, ML) and DevOps (`rdevops`: Docker, Kubernetes, Terraform, CI, observability, serverless, SRE, GitOps). `rcode` has branches for refactoring, profiling, async, shell scripts, desktop apps, editor extensions, compilers and WASM, embedded, auth, payments, queues, caching and search, and `rcyber` has threat modelling, bug bounty, mobile app security, secrets, AI and LLM security and scanning your own app. pack prefixes like `gsd-` decide first. then each section gets scored as a whole, its best subsection plus the others plus a few core words, so a Falco container escape skill goes to `rcyber` and not to DevOps because it says Kubernetes. skills the keywords cant place get voted on by their 9 most similar placed skills (tf-idf), and only whatever is left gets clustered into `rmisc`. on all 25 packs together that puts 88% of skills in the hub their own repo files them under, up from 63% with keywords alone
+- **lists a skill in two hubs when it fits both**: Kubernetes pod security is security work and DevOps work, so it lives in `rcyber` and also shows under "also relevant here" in `rdevops`. only about 1 in 10 skills get a second home, the listing stays the same size and the router still has one answer
 - **grows hubs from your skills**: when 6 or more skills share a field the built-in sections dont know (like 8 game dev skills), they get their own hub, `rgame` and so on. built-in hubs with only 1 or 2 of your skills fold into `rmisc` once you have 30+ skills, so the listing doesnt fill up with near empty hubs
 - **comes with graphify**: install adds [graphify](https://github.com/Graphify-Labs/graphify), which turns a codebase into a graph, and every session Claude gets told to query it before opening files, or to build it first with `graphify update .` (a few seconds, no model calls). so a question about the code costs one query instead of reading 5 whole files. Claude tells you the first time it gets installed, and `rwrapper graphify off` removes it (`on` brings it back) or `install --no-graphify` skips it
 - **asks you once: all skills, some domains or just yours**: the first session after install, Claude asks you with buttons. if you're in a project it looks at the files first (package.json, requirements.txt, go.mod, Dockerfile, .sql, .ipynb and so on, nothing gets run) and puts "Recommended for this project" first, so a Next.js app with Supabase gets offered coding, web and data instead of all 2,086 skills. "All skills" fetches 25 public skill packs, 2,086 skills and about 130 MB, from their own GitHub repos. "Pick domains" asks a second question with coding (675 skills), security (915), data and databases (198), web and UI (31), documents (24), product and marketing (157), video (58) and token savers (28), each with its size. "Just my skills" downloads nothing. whatever you pick gets safety-scanned and graphed, the tree gets applied, and `rwrapper pack add code data` or `pack list` work any time after. if the scan holds skills back you get told which ones and why in plain words, security packs trip it because they describe attacks on purpose
@@ -198,6 +203,7 @@ where an r-skill builds on someone elses skill that came without a license, it p
 | `rwrapper explain <skill>` | where a skill sits, what it duplicates or merged into |
 | `rwrapper learn [--apply]` | score the hook on your own past sessions, learn aliases, suggest a threshold (asks before reading your logs) |
 | `rwrapper pack [list\|add\|remove\|no]` | public skill packs by domain (`pack add all`, `pack add code security`, `pack add excel`), fetched from their own repos |
+| `rwrapper demo` | see the hubs, the token saving and routing on your library before installing, changes nothing |
 | `rwrapper report` | counts only, no skill names or prompts, to paste into a [usage report](https://github.com/rehancodes-web/rwrapper/issues/new?template=report.yml) |
 | `rwrapper graphify [on\|off]` | install graphify or take it out and stop the session note |
 | `rwrapper lint` | oversized skills, cut or vague descriptions, listing budget |
@@ -245,6 +251,7 @@ all optional, in `~/.claude/rwrapper/config.json` (`install` writes one with the
 | `ignore` | `[]` | skills rwrapper never hides or moves, `prefix-*` matches a prefix |
 | `trust` | `[]` | skills you read and cleared, the scan still reports them but never quarantines them. set by `rwrapper trust` |
 | `nearDuplicate` | 0.62 | MinHash similarity for near copies, 0.3 to 0.95 |
+| `alsoRatio` | 0.85 | a skill also gets listed in its runner-up hub when that hub scores at least this share of the best one. 1.01 turns it off |
 | `website` | false | include the website branch on every build |
 | `hook` | true | false turns the prompt hook off without removing the plugin |
 

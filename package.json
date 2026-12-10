@@ -1,6 +1,6 @@
 {
   "name": "@rehancodes-web/rwrapper",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Sorts every installed Claude Code skill into a tree of hub skills, hides the leaves from the always-on listing and routes each prompt to the right skill locally. Zero dependencies, no model calls.",
   "type": "module",
   "bin": {
@@ -17,7 +17,9 @@
     ".claude-plugin/",
     "test/prompts.json",
     "test/negatives.json",
-    "NOTICE"
+    "NOTICE",
+    "examples/demo-home/.claude/skills/",
+    "examples/demo-prompts.json"
   ],
   "engines": {
     "node": ">=18.17"
