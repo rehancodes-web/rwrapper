@@ -2,6 +2,10 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.9.1 · 2026-12-10
+
+- the new weekly pack check caught career-ops on its first run: its SKILL.md is a symlink, so Linux got 0 skills and Windows got a 43 byte file holding only a path. the pack now points at the real folder, and a SKILL.md that is a link, or only a link's path, is never counted as a skill
+
 ## 0.9.0 · 2026-12-10
 
 - the first question has three answers now: all skills, pick domains, or just mine. domains are coding, security, data and databases, web and UI, documents, product and marketing, video and token savers, and each one shows its skill count and size, measured on a real download (2,086 skills and 130 MB for all of it). `pack add` takes domains too, `pack add code data`

@@ -595,3 +595,13 @@ test('graphify off turns the note and the install off in config', () => {
   rw(home, 'graphify', 'on');
   assert.equal(JSON.parse(readFileSync(join(home, '.claude', 'rwrapper', 'config.json'), 'utf8')).graphify, undefined);
 });
+
+test('packs: a SKILL.md that is only a link path is not a skill', async () => {
+  const { findSkills } = await import('../lib/packs.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'rw-link-'));
+  mkdirSync(join(root, 'linked'), { recursive: true });
+  mkdirSync(join(root, 'real'), { recursive: true });
+  writeFileSync(join(root, 'linked', 'SKILL.md'), '../../../.agents/skills/linked/SKILL.md');
+  writeFileSync(join(root, 'real', 'SKILL.md'), '---\nname: real\ndescription: a real skill\n---\n');
+  assert.deepEqual(findSkills(root).map((d) => d.split(/[\\/]/).pop()), ['real']);
+});
