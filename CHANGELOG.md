@@ -2,6 +2,12 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.10.0 · 2026-12-10
+
+- the first question looks at the project you're in and puts "Recommended for this project" first. it reads file names and package.json, requirements.txt and pyproject.toml only, nothing gets run, so a Next.js app with Supabase gets coding, web and data (904 skills) instead of all 2,086. empty folders and your home folder get no pick
+- small libraries hear where the saving is: graphify. measured on this repo, 6 code questions took about 12.6k tokens through `graphify query` against 52.7k reading the 2 files each answer pointed to
+- the hook reads its input once and shares it, the first session read it twice before
+
 ## 0.9.2 · 2026-12-10
 
 - rmisc branches got named after a run of Japanese text when a cluster's skills only had a Japanese description (one showed up as `gateguard-およびllm…` in the hub listing). branch names take plain latin words only now

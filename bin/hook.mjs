@@ -3,7 +3,7 @@
 // Skill or Read call, so this loads only the code each hook needs instead of the whole CLI.
 // Hooks never fail loudly: anything unexpected exits quietly and Claude Code carries on.
 import { homedir } from 'node:os';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 import { existsSync, statSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -58,7 +58,7 @@ function stale(built, roots) {
 // stay with what they have. asked once, in one session, then never again (pack add still works)
 async function offerPacks(manifestFile) {
   const { readFileSync } = await import('node:fs');
-  const { loadPacks, savePacks, offerText } = await import('../lib/packs.mjs');
+  const { loadPacks, savePacks, offerText, recommendDomains } = await import('../lib/packs.mjs');
   const { loadConfig } = await import('../lib/config.mjs');
   const st = loadPacks(OUT);
   if (st.decision || (st.offered || 0) >= 1) return ''; // asked once, answered or not
@@ -70,7 +70,8 @@ async function offerPacks(manifestFile) {
   savePacks(OUT, st);
   const launcher = existsSync(join(OUT, 'rw.mjs')) ? join(OUT, 'rw.mjs') : CLI; // the short path, kept current by install
   const cmd = `node "${launcher.replace(/\\/g, '/')}"`;
-  return offerText({ skills: own, hubs: m.hubs, cmd });
+  const cwd = (await stdinJSON()).cwd;
+  return offerText({ skills: own, hubs: m.hubs, cmd, recommend: cwd && resolve(cwd) !== resolve(HOME) ? recommendDomains(cwd) : [] });
 }
 
 // the first session after the tree is applied: one line for the user on what changed, then never again
@@ -99,14 +100,15 @@ async function graphifyHint() {
 }
 
 // hook input arrives on stdin as JSON. a terminal or an empty pipe gives {}
+var stdinOnce; // var, not let: the switch at the top runs before this line
 function stdinJSON() {
   if (process.stdin.isTTY) return Promise.resolve({});
-  return new Promise((res) => {
+  return (stdinOnce ||= new Promise((res) => {
     let s = '';
     const done = () => { try { res(JSON.parse(s || '{}')); } catch { res({}); } };
     process.stdin.setEncoding('utf8').on('data', (d) => { s += d; }).on('end', done).on('error', () => res({}));
     setTimeout(done, 300).unref();
-  });
+  }));
 }
 
 function background(...args) { spawn(process.execPath, [CLI, ...args, '--home', HOME, '--out', OUT], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); }
@@ -123,11 +125,12 @@ async function firstRun() {
   const { skillRoots } = await import('../lib/scan.mjs');
   let own = 0;
   for (const r of skillRoots(HOME)) { try { own += readdirSync(r.dir).length; } catch {} }
-  const { offerText } = await import('../lib/packs.mjs');
+  const { offerText, recommendDomains } = await import('../lib/packs.mjs');
+  const cwd = (await stdinJSON()).cwd;
   const launcher = existsSync(join(OUT, 'rw.mjs')) ? join(OUT, 'rw.mjs') : CLI;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext:
     '[rwrapper] rwrapper was just added. It is sorting the installed skills into a graph of hubs in the background.\n'
-    + offerText({ skills: own, hubs: 0, cmd: `node "${launcher.replace(/\\/g, '/')}"`, apply: true, graphify: existsSync(join(OUT, 'graphify-started')) }) } }));
+    + offerText({ skills: own, hubs: 0, cmd: `node "${launcher.replace(/\\/g, '/')}"`, apply: true, graphify: existsSync(join(OUT, 'graphify-started')), recommend: cwd && resolve(cwd) !== resolve(HOME) ? recommendDomains(cwd) : [] }) } }));
   const { loadPacks, savePacks } = await import('../lib/packs.mjs');
   const st = loadPacks(OUT); st.offered = (st.offered || 0) + 1; savePacks(OUT, st);
 }

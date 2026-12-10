@@ -614,3 +614,19 @@ test('rmisc branch names are plain latin words, never a run of non-English text'
   const rt = JSON.parse(readFileSync(join(home, '.claude', 'rwrapper', 'route.json'), 'utf8'));
   for (const d of rt.docs) assert.match(d.u || '', /^[\x20-\x7e]*$/, `${d.n} sits under "${d.u}"`);
 });
+
+test('domain picks come from the project files, and the question puts them first', async () => {
+  const P = await import('../lib/packs.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'rw-proj-'));
+  assert.deepEqual(P.recommendDomains(dir), [], 'empty folder: no picks');
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ dependencies: { next: '15', '@supabase/supabase-js': '2' } }));
+  assert.deepEqual(P.recommendDomains(dir), ['code', 'data', 'web']);
+  const py = mkdtempSync(join(tmpdir(), 'rw-py-'));
+  writeFileSync(join(py, 'requirements.txt'), 'pandas\nscikit-learn\n');
+  assert.deepEqual(P.recommendDomains(py), ['code', 'data']);
+  const say = P.offerText({ skills: 12, cmd: 'rw', apply: true, recommend: ['code', 'data'] });
+  assert.match(say, /four answers/);
+  assert.match(say, /"Recommended for this project" \(Coding \+ Data and databases\).*pack add code data --apply/);
+  assert.match(say, /graphify query/, 'small libraries hear about graphify savings');
+  assert.doesNotMatch(P.offerText({ skills: 12, cmd: 'rw' }), /Recommended/);
+});
