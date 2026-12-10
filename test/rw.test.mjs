@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, cpSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, cpSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -531,6 +531,10 @@ test('placement: security, data and document skills land in their own hubs, even
   put('postgres-index-tuning', 'Tune slow Postgres SQL queries with indexes and EXPLAIN plans.');
   put('pdf-form-filler', 'Fill PDF forms and extract fields with pypdf.');
   put('terraform-modules', 'Write reusable Terraform modules for AWS infrastructure.');
+  put('gitleaks-secret-scan', 'Find hardcoded secrets with gitleaks and trufflehog and rotate them in Vault.');
+  put('stripe-subscriptions', 'Add Stripe subscriptions, invoices and billing webhooks to a Node app.');
+  put('qdrant-vector-search', 'Store embeddings in Qdrant or pgvector and run vector similarity search.');
+  put('incident-postmortem', 'Run an incident, write the postmortem and keep the runbook and SLOs current.');
   rw(home, 'build');
   const rt = JSON.parse(readFileSync(join(home, '.claude', 'rwrapper', 'route.json'), 'utf8'));
   const hub = (n) => rt.docs.find((d) => d.n === n)?.h;
@@ -540,4 +544,13 @@ test('placement: security, data and document skills land in their own hubs, even
   assert.equal(hub('postgres-index-tuning'), 'rdata');
   assert.equal(hub('pdf-form-filler'), 'rdocs');
   assert.equal(hub('terraform-modules'), 'rdevops');
+  const sub = (n) => rt.docs.find((d) => d.n === n)?.u;
+  assert.deepEqual([hub('gitleaks-secret-scan'), sub('gitleaks-secret-scan')], ['rcyber', 'secrets']);
+  assert.deepEqual([hub('stripe-subscriptions'), sub('stripe-subscriptions')], ['rcode', 'payments']);
+  assert.deepEqual([hub('qdrant-vector-search'), sub('qdrant-vector-search')], ['rdata', 'vector']);
+  assert.deepEqual([hub('incident-postmortem'), sub('incident-postmortem')], ['rdevops', 'sre']);
+  for (const f of readdirSync(join(home, '.claude', 'rwrapper', 'hubs'))) {
+    const d = readFileSync(join(home, '.claude', 'rwrapper', 'hubs', f, 'SKILL.md'), 'utf8').match(/^description: (.*)$/m)[1];
+    assert.ok(d.length <= 1024, f + ' description fits');
+  }
 });

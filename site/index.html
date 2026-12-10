@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="site.css?v=6a1d">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"rwrapper","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"A Claude Code plugin that sorts every installed skill into a graph of hub skills, hides the leaves from the always-on listing and routes each prompt to the right skill locally.","url":"https://rehancodes-web.github.io/rwrapper/","downloadUrl":"https://www.npmjs.com/package/@rehancodes-web/rwrapper","codeRepository":"https://github.com/rehancodes-web/rwrapper","license":"https://opensource.org/licenses/MIT","softwareVersion":"0.8.0","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"rwrapper","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"A Claude Code plugin that sorts every installed skill into a graph of hub skills, hides the leaves from the always-on listing and routes each prompt to the right skill locally.","url":"https://rehancodes-web.github.io/rwrapper/","downloadUrl":"https://www.npmjs.com/package/@rehancodes-web/rwrapper","codeRepository":"https://github.com/rehancodes-web/rwrapper","license":"https://opensource.org/licenses/MIT","softwareVersion":"0.8.1","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
 </script>
 <script src="data.js?v=6a1d" defer></script>
 <script src="site.js?v=6a1d" defer></script>
@@ -59,7 +59,7 @@
   <section class="hero" aria-labelledby="hero-h">
     <div class="wrap hero-in">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>open source Claude Code plugin · v0.8.0</p>
+        <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>open source Claude Code plugin · v0.8.1</p>
         <h1 id="hero-h">1,974 skills installed.<br><span class="grad">Claude reads 14.</span></h1>
         <p class="lede">Past a few hundred skills, Claude Code cuts most skill descriptions and starts guessing from names. rwrapper sorts every skill on your laptop into a graph, so Claude loads 14 hubs and walks straight to the one skill your prompt needs.</p>
         <div class="install-strip">
@@ -70,7 +70,7 @@
           <a class="ghost" href="#install-flow">see what it does first</a>
         </div>
         <ul class="kpis" aria-label="Results on the author's machine">
-          <li><b>122k → 1.9k</b><span>tokens of skill listing per session</span></li>
+          <li><b>122k → 1.8k</b><span>tokens of skill listing per session</span></li>
           <li><b>94%</b><span>right skill in the top 3</span></li>
           <li><b>0</b><span>model calls, deps or network requests</span></li>
         </ul>
@@ -105,7 +105,7 @@
       </div>
       <div class="strips" data-grow>
         <div class="strip"><span class="s-n">~122k tokens</span><span class="s-l">every skill listed</span><span class="s-bar"><i data-w="100"></i></span></div>
-        <div class="strip on"><span class="s-n">~1.9k tokens</span><span class="s-l">14 hubs with rwrapper</span><span class="s-bar"><i data-w="1.5"></i></span></div>
+        <div class="strip on"><span class="s-n">~1.8k tokens</span><span class="s-l">14 hubs with rwrapper</span><span class="s-bar"><i data-w="1.5"></i></span></div>
       </div>
       <div class="pains">
         <div><b>Skills you paid for in time go unused</b><p>The listing truncates, so Claude picks from names like <code>seo-audit-2</code> and keeps reaching for the same few.</p></div>
@@ -125,7 +125,7 @@
         <ol class="g-steps" id="g-steps">
           <li><button type="button" aria-current="step"><span class="g-n">1</span><span class="g-t">Read every skill</span><span class="g-d">names, descriptions and folders of all 1,974 skills, on your machine, no model calls</span></button></li>
           <li><button type="button"><span class="g-n">2</span><span class="g-t">Fold the copies</span><span class="g-d">384 exact and 230 near copies fold into the skill they copy, found with sha1 and MinHash</span></button></li>
-          <li><button type="button"><span class="g-n">3</span><span class="g-t">Grow the graph</span><span class="g-d">14 hubs, 110 branches, 1,251 skills. Claude only sees the 14 hubs up front</span></button></li>
+          <li><button type="button"><span class="g-n">3</span><span class="g-t">Grow the graph</span><span class="g-d">14 hubs, 123 branches, 1,251 skills. Claude only sees the 14 hubs up front</span></button></li>
           <li><button type="button"><span class="g-n">4</span><span class="g-t">Route each prompt</span><span class="g-d">a hook scores the prompt with BM25 every turn and names the one skill worth reading</span></button></li>
         </ol>
         <figure class="g-frame">
@@ -162,7 +162,7 @@
 <span class="c">claude ›</span> Reading rwebsite › SEO and search › rseo
   ...
 
-<span class="m">skill listing   1.9k tokens   (was ~122k)</span>
+<span class="m">skill listing   1.8k tokens   (was ~122k)</span>
 <span class="m">session start   ~30k tokens   (was 74.6k)</span></pre>
         </figure>
       </div>
@@ -234,7 +234,7 @@
 <span class="c">$ rwrapper lint</span>
   <b>324</b> skills over 2,500 tokens
   <b>655</b> never say when to use them
-  listing 1.9k of a 2.0k budget</pre>
+  listing 1.8k of a 2.0k budget</pre>
       </figure>
     </div>
   </section>
@@ -270,7 +270,7 @@
         <details><summary>Who is it for?</summary><p>Anyone with more than a few hundred skills installed, usually from skill packs. With a small library the listing already fits and you won't see much difference.</p></details>
         <details><summary>Does it delete my skills?</summary><p>No. Hidden skills are set to user-invocable-only, so they're out of the listing and still in your / menu. apply backs up settings.json first and undo puts it back exactly.</p></details>
         <details><summary>Does anything leave my machine?</summary><p>No model calls, no API keys, no telemetry. Only two things download: <code>rwrapper pack add</code>, which fetches the skill packs you pick with git, and install fetching graphify from PyPI if you don't have it. A check in CI fails if any other code could reach the network. Sorting, dedupe and routing are plain code with zero dependencies.</p></details>
-        <details><summary>What does it cost in tokens?</summary><p>Building the graph costs nothing. The listing Claude loads goes from about 122k tokens to about 1.9k, and the hook adds one short line when it finds a strong match.</p></details>
+        <details><summary>What does it cost in tokens?</summary><p>Building the graph costs nothing. The listing Claude loads goes from about 122k tokens to about 1.8k, and the hook adds one short line when it finds a strong match.</p></details>
         <details><summary>What if it points at the wrong skill?</summary><p>The hook names a likely skill and a close second, and Claude reads it and decides. On a weak match it says nothing. <code>conflicts</code> and <code>prefer</code> settle skills that keep stealing each other's prompts.</p></details>
         <details><summary>How do I update or remove it?</summary><p>Run the install command again to update. <code>npx @rehancodes-web/rwrapper uninstall</code> takes out only the keys it added.</p></details>
       </div>
@@ -297,7 +297,7 @@
 
 <footer class="foot">
   <div class="wrap foot-in">
-    <span>rwrapper 0.8.0 · MIT · type: Geist and Geist Mono (OFL)</span>
+    <span>rwrapper 0.8.1 · MIT · type: Geist and Geist Mono (OFL)</span>
     <nav aria-label="Project links">
       <a href="https://github.com/rehancodes-web/rwrapper">GitHub</a>
       <a href="https://www.npmjs.com/package/@rehancodes-web/rwrapper">npm</a>

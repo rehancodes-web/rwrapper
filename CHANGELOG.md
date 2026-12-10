@@ -2,6 +2,12 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.8.1 · 2026-12-10
+
+- 38 more subsections, about 140 now. code got refactoring and legacy, profiling, async and concurrency, shell and CLI, desktop apps, editor extensions, compilers and WASM, embedded and robotics, auth, payments, queues and realtime, caching, search engines. cyber got threat modelling, bug bounty, mobile app security, secrets, AI and LLM security, scanning your own app. data got vector DBs, NoSQL and graph DBs, MySQL/SQLite/ORMs, stats and forecasting, MLOps, fine-tuning. devops got serverless, SRE, GitOps, FinOps, backups. agents got RAG, browser agents, voice agents, web got CMS, i18n and PWAs, docs got LaTeX and API docs
+- on the 25 packs 125 skills moved into those new branches instead of sitting in big mixed ones. right hub stays 88% there and 93% on my library, routing unchanged at 81% top 1 and 94% top 3
+- hub descriptions share one budget, split by how many subsections each hub has, and name the biggest ones that fit with "and N more" for the rest. before, every subsection name went in whatever the budget said, and with the new ones rcode hit 602 chars and the listing went over 2k. its 1.8k now
+
 ## 0.8.0 · 2026-12-10
 
 - every library gets asked once now, not only ones under 300 skills: "All skills" or "Just my N skills", as a question Claude asks with buttons. nothing gets downloaded unless you pick all skills, and both answers apply the tree
