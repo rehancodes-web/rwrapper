@@ -671,3 +671,15 @@ test('pack skills that need their frontmatter wait behind the hub until used, yo
   const hubs = readdirSync(join(home, '.claude', 'rwrapper', 'hubs')).map((h) => readFileSync(join(home, '.claude', 'rwrapper', 'hubs', h, 'SKILL.md'), 'utf8')).join('\n');
   assert.match(hubs, /pack-chaos.*ask the user to run \/pack-chaos/);
 });
+
+test('an older copy leaves a tree built by a newer version alone, --force overrides', () => {
+  const home = fixtureHome();
+  rw(home, 'build');
+  const mf = join(home, '.claude', 'rwrapper', 'manifest.json');
+  const m = JSON.parse(readFileSync(mf, 'utf8'));
+  writeFileSync(mf, JSON.stringify({ ...m, version: '99.0.0', builtAt: 'marker' }));
+  rw(home, 'build');
+  assert.equal(JSON.parse(readFileSync(mf, 'utf8')).builtAt, 'marker', 'not overwritten');
+  rw(home, 'build', '--force');
+  assert.notEqual(JSON.parse(readFileSync(mf, 'utf8')).builtAt, 'marker', 'force rebuilds');
+});

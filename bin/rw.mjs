@@ -47,8 +47,17 @@ function config() {
   catch (e) { console.error('rwrapper: ' + e.message); process.exit(1); }
 }
 
+// a build from an older copy (a session still running the old plugin, rebuilding in the background
+// while a newer version installs) must not overwrite a tree a newer version wrote. --force overrides
+const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+function olderThanTree() {
+  try { const v = JSON.parse(readFileSync(join(OUT, 'manifest.json'), 'utf8')).version; return v && newer(v, VERSION) ? v : null; } catch { return null; }
+}
+
 async function build() {
   const t0 = performance.now();
+  const ahead = !flag('force') && olderThanTree();
+  if (ahead) { console.error(`rwrapper ${VERSION} left the tree alone: it was built by ${ahead}, which is newer. update this copy, or pass --force`); process.exit(0); }
   const cfg = config();
   const extra = flag('with-website') || cfg.website || existsSync(join(OUT, 'with-website')) ? [{ dir: WEB, prefix: '', source: 'rwrapper' }] : [];
   const scanned = await scanAll(HOME, join(OUT, 'cache.json'), extra);
