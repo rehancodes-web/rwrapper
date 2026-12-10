@@ -605,3 +605,12 @@ test('packs: a SKILL.md that is only a link path is not a skill', async () => {
   writeFileSync(join(root, 'real', 'SKILL.md'), '---\nname: real\ndescription: a real skill\n---\n');
   assert.deepEqual(findSkills(root).map((d) => d.split(/[\\/]/).pop()), ['real']);
 });
+
+test('rmisc branch names are plain latin words, never a run of non-English text', () => {
+  const home = fixtureHome();
+  const jp = ['およびLLMエンドポイントのアクセス制御と認可パターン', 'およびLLMエンドポイントのログと監視パターン', 'およびLLMエンドポイントのキャッシュ設計パターン'];
+  jp.forEach((d, i) => { const n = 'gateguard-' + i; mkdirSync(join(home, '.claude', 'skills', n), { recursive: true }); writeFileSync(join(home, '.claude', 'skills', n, 'SKILL.md'), `---\nname: ${n}\ndescription: gateguard ${d}\n---\n\n${d} ${i}\n`); });
+  rw(home, 'build');
+  const rt = JSON.parse(readFileSync(join(home, '.claude', 'rwrapper', 'route.json'), 'utf8'));
+  for (const d of rt.docs) assert.match(d.u || '', /^[\x20-\x7e]*$/, `${d.n} sits under "${d.u}"`);
+});

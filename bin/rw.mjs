@@ -384,16 +384,17 @@ switch (cmd) {
       else { const { installGraphify } = await import('../lib/graphify.mjs'); console.log(installGraphify(OUT, HOME)); }
     }
     if (cmd === 'install') {
-      const { loadPacks, PACKS, PACK_SKILLS } = await import('../lib/packs.mjs');
+      const { loadPacks, PACKS, PACK_SKILLS, PACK_MB, GROUPS } = await import('../lib/packs.mjs');
       const m = JSON.parse(readFileSync(join(OUT, 'manifest.json'), 'utf8'));
       const own = m.skills - (m.install?.length || 0);
       const lim = config().smallLibrary;
       if (lim && own < lim && !loadPacks(OUT).decision) {
         console.log(`\nyou have ${own} skill${own === 1 ? '' : 's'} of your own.`);
-        console.log(`rwrapper can fetch ${PACKS.length} free, open source skill packs (about ${PACK_SKILLS} skills: coding, databases, cybersecurity, Excel and data, PDF and slides, design, DevOps and more) and graph them with yours:`);
-        console.log('  rwrapper pack list      see what is in them first');
-        console.log('  rwrapper pack add       fetch all of them (or pack add <id> for single ones)');
-        console.log('  rwrapper pack no        keep it to your own skills');
+        console.log(`rwrapper can fetch ${PACKS.length} free, open source skill packs, ${PACK_SKILLS} skills and about ${PACK_MB} MB, and graph them with yours. by domain:`);
+        for (const g of GROUPS) console.log(`  ${g.id.padEnd(9)} ${String(g.n).padStart(4)} skills ${String(g.mb).padStart(3)} MB  ${g.what}`);
+        console.log('  rwrapper pack add all          fetch everything');
+        console.log('  rwrapper pack add code data    fetch some domains (or single packs, see pack list)');
+        console.log('  rwrapper pack no               keep it to your own skills');
         console.log('Claude will also ask you once in your next session.');
       }
     }
