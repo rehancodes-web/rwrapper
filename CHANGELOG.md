@@ -2,6 +2,11 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.11.2 · 2026-12-10
+
+- with all 25 packs in, the listing went over budget: 2,459 tokens on a 2k budget. the hubs were only 813 of it, the rest was 12 pack skills kept listed because their frontmatter has hooks, an agent or context: fork. those now stay listed only once you've used one. until then they sit behind their hub with a note telling Claude to have you run /name. your own skills keep the old rule. back to 1.8k
+- known: on my library with every pack in, routing top 3 is 81% on my 32 prompts. 4 of the 6 new misses are fine pack skills the answer key doesnt know (gstack-review for a PR review, diagramming-code for mermaid), 2 are real misses
+
 ## 0.11.1 · 2026-12-10
 
 - "All skills" is the first answer in the question again and marked recommended, since the listing stays at about a dozen hubs however many skills come in. the project match moved to second as "Just what fits this project", then pick domains, then just mine

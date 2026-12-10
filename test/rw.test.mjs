@@ -654,3 +654,20 @@ test('a skill that fits two hubs is listed in the second one too, the router kee
   assert.ok(d.a && d.a !== d.h, 'has a second hub');
   assert.match(readFileSync(join(out, 'hubs', d.a, 'SKILL.md'), 'utf8'), /## also relevant here[\s\S]*kubernetes-pod-security-hardening[\s\S]*filed under/);
 });
+
+test('pack skills that need their frontmatter wait behind the hub until used, your own stay listed', () => {
+  const home = fixtureHome();
+  const put = (n, extra, pack, desc) => {
+    const d = join(home, '.claude', 'skills', n); mkdirSync(d, { recursive: true });
+    writeFileSync(join(d, 'SKILL.md'), `---\nname: ${n}\ndescription: ${desc}\n${extra}---\n\n${desc}\n`);
+    if (pack) writeFileSync(join(d, '.rwrapper-pack.json'), JSON.stringify({ pack: 'engineering' }));
+  };
+  put('pack-chaos', 'context: fork\n', true, 'Run a chaos engineering gameday with fault injection on Kubernetes clusters.');
+  put('own-chaos', 'context: fork\n', false, 'Write the postmortem and runbook after an outage, with SLO burn rates.');
+  rw(home, 'build');
+  const m = JSON.parse(readFileSync(join(home, '.claude', 'rwrapper', 'manifest.json'), 'utf8'));
+  assert.ok(m.pins.includes('own-chaos'), 'your own fork skill stays listed');
+  assert.ok(!m.pins.includes('pack-chaos'), 'an unused pack fork skill does not');
+  const hubs = readdirSync(join(home, '.claude', 'rwrapper', 'hubs')).map((h) => readFileSync(join(home, '.claude', 'rwrapper', 'hubs', h, 'SKILL.md'), 'utf8')).join('\n');
+  assert.match(hubs, /pack-chaos.*ask the user to run \/pack-chaos/);
+});
