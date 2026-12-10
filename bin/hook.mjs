@@ -33,6 +33,7 @@ switch (process.argv[2]) {
   case 'refresh': {
     const m = join(OUT, 'manifest.json');
     if (!existsSync(m)) break;
+    await offerPacks(m);
     const { skillRoots } = await import('../lib/scan.mjs');
     if (!stale(statSync(m).mtimeMs, skillRoots(HOME))) break;
     spawn(process.execPath, [CLI, 'build', '--home', HOME, '--out', OUT], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
@@ -48,4 +49,23 @@ function stale(built, roots) {
     for (const d of ents) { try { if (statSync(join(r.dir, d, 'SKILL.md')).mtimeMs > built) return true; } catch {} }
   }
   return false;
+}
+
+// a small library gets one question from Claude: fetch the public packs and graph everything, or
+// stay with what they have. asked in up to 3 sessions until they answer, then never again
+async function offerPacks(manifestFile) {
+  const { readFileSync } = await import('node:fs');
+  const { loadPacks, savePacks, offerText } = await import('../lib/packs.mjs');
+  const { loadConfig } = await import('../lib/config.mjs');
+  const st = loadPacks(OUT);
+  if (st.decision || (st.offered || 0) >= 3) return;
+  const lim = loadConfig(OUT).smallLibrary;
+  const m = JSON.parse(readFileSync(manifestFile, 'utf8'));
+  const own = m.skills - (m.install?.length || 0);
+  if (!lim || own >= lim) return;
+  st.offered = (st.offered || 0) + 1;
+  savePacks(OUT, st);
+  const launcher = existsSync(join(OUT, 'rw.mjs')) ? join(OUT, 'rw.mjs') : CLI; // the short path, kept current by install
+  const cmd = `node "${launcher.replace(/\\/g, '/')}"`;
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: offerText({ skills: own, hubs: m.hubs, cmd }) } }));
 }

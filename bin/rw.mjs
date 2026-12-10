@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // rwrapper CLI. Everything here runs locally with zero model calls.
 import { homedir } from 'node:os';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, readdirSync, unlinkSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, readdirSync, unlinkSync, rmSync, cpSync } from 'node:fs';
 import { readJSON, writeJSON } from '../lib/fsx.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { scanAll, skillRoots } from '../lib/scan.mjs';
@@ -31,7 +31,7 @@ const argv = process.argv.slice(2);
 const cmd = argv[0] && !argv[0].startsWith('--') ? argv.shift() : (argv.includes('--version') || argv.includes('-v') ? 'version' : 'help');
 const flag = (n) => argv.includes('--' + n);
 const opt = (n, d) => { const i = argv.indexOf('--' + n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
-const VALUED = new Set(['--home', '--out', '--settings', '--days', '--min', '--note', '--dir']);
+const VALUED = new Set(['--home', '--out', '--settings', '--days', '--min', '--note', '--dir', '--prompts']);
 const positional = argv.filter((a, i) => !a.startsWith('--') && !VALUED.has(argv[i - 1]));
 
 const HOME = opt('home', process.env.RWRAPPER_USER_HOME || homedir());
@@ -52,7 +52,9 @@ async function build() {
   const extra = flag('with-website') || cfg.website || existsSync(join(OUT, 'with-website')) ? [{ dir: WEB, prefix: '', source: 'rwrapper' }] : [];
   const scanned = await scanAll(HOME, join(OUT, 'cache.json'), extra);
   const { cached, parsed, skipped = [] } = scanned;
-  const recs = scanned.recs.filter((r) => !ignored(r.name, cfg.ignore));
+  // rwrapper's own hubs, installed into the skills folder by apply, are not skills to sort
+  const ownHub = (r) => /^r[a-z0-9-]+$/.test(r.name) && /^Hub for .+ - load it before .+Routes to the specialist skill/.test(r.desc || '');
+  const recs = scanned.recs.filter((r) => !ignored(r.name, cfg.ignore) && !ownHub(r));
   const skillsDir = join(HOME, '.claude', 'skills');
   if (!flag('in-place')) for (const r of recs) if (r.source === 'rwrapper') { r.installFrom = dirname(r.file); r.file = join(skillsDir, r.folder, 'SKILL.md'); }
   const usage = loadUsage(HOME);
@@ -87,7 +89,7 @@ async function build() {
   else if (existsSync(join(OUT, 'quarantine.json'))) unlinkSync(join(OUT, 'quarantine.json'));
   // size hub descriptions so hubs + pinned skills fit the listing budget, with 10% to spare
   const fraction = budget(SETTINGS, 0).fraction;
-  const hubNamesPre = SECTIONS.length + 1; // + rmisc
+  const hubNamesPre = new Set(a.leaves.map((r) => r.section).filter(Boolean)).size || 1; // hubs this library will actually get
   const pinChars = listingChars(recs, (r) => a.pins.includes(r.name) && !r.flags.dmi);
   const target = Math.floor(cfg.contextWindow * fraction * 4 * 0.9);
   const hubDescChars = Math.max(250, Math.min(1000, Math.floor((target - pinChars) / hubNamesPre) - 20));
@@ -103,7 +105,7 @@ async function build() {
     skills: recs.length, uniqueBodies: new Set(recs.map((r) => r.hash)).size, leaves: a.leaves.length,
     exactDuplicates: recs.filter((r) => r.dupOf).length, nearDuplicates: recs.filter((r) => r.altOf).length,
     mergedSources: recs.filter((r) => r.mergedInto).length, nonEnglish: recs.filter((r) => !r.latin).length,
-    hubs: hubs.length, pins: a.pins, autoClusters: a.auto,
+    hubs: hubs.length, pins: a.pins, autoClusters: a.auto, grownHubs: (a.autoSections || []).map((s) => s.hub), foldedHubs: a.folded || [],
     listing: { beforeChars: before, afterChars: after, beforeTokens: tok(before), afterTokens: tok(after) },
     safety: { scanned: Object.keys(scan).length, flagged: Object.keys(findings).length, quarantined },
     hubDetail: hubs, skipped, withWebsite: extra.length > 0, version: VERSION, ignored: scanned.recs.length - recs.length,
@@ -123,6 +125,8 @@ function printStats(s) {
   console.log(`rwrapper build: ${s.skills} skills in ${s.ms} ms (${s.parsed} parsed, ${s.cached} from cache)`);
   console.log(`  unique bodies ${s.uniqueBodies} · exact dups ${s.exactDuplicates} · near dups ${s.nearDuplicates} · merged into r-skills ${s.mergedSources} · non-English ${s.nonEnglish}`);
   console.log(`  tree: ${s.hubs} hubs → ${s.leaves} canonical leaves`);
+  if (s.grownHubs?.length) console.log(`  new hubs grown from your skills: ${s.grownHubs.join(', ')}`);
+  if (s.foldedHubs?.length) console.log(`  too small for their own hub, moved into rmisc: ${s.foldedHubs.join(', ')}`);
   for (const h of s.hubDetail) console.log(`    ${h.name.padEnd(10)} ${String(h.leaves).padStart(4)} leaves · desc ${h.descChars} chars · body ${k(h.bodyChars)} chars`);
   console.log(`  listed skills: pinned ${s.pins.length} (${s.pins.slice(0, 12).join(', ')}${s.pins.length > 12 ? ', …' : ''})`);
   console.log(`  skill listing: ~${k(s.listing.beforeTokens)} tokens of names+descriptions → ~${k(s.listing.afterTokens)} tokens`);
@@ -151,18 +155,25 @@ usage: rwrapper <command> [options]
 
 setup
   install                     build with the website branch, apply, and add the Claude Code plugin
+    [--no-website]            skip the 20 website skills and their scripts, only sort what you have
+    [--pin]                   run this exact version's hooks until you install again, no automatic updates
   uninstall                   undo everything apply did and remove the plugin
   apply                       install hubs (+ website r-skills), hide leaves from the listing, add Read rules
   undo                        put settings and skills back exactly as before apply
+  pack [list]                 public skill packs rwrapper can fetch for a small library, and which you have
+  pack add [id ...]           fetch packs from their GitHub repos with git, then graph everything (all if no id)
+  pack remove [id ...]        take out exactly the skill folders a pack added
+  pack no                     stay with your own skills, rwrapper stops offering the packs
 
 inspect
   doctor                      what the build found, what apply would change, and whether it is applied
   tree [section]              print the tree, or one section of it
   explain <skill>             where a skill sits, what it duplicates or merged into, and why
   route "<prompt>"            show what the router would suggest for a prompt
-  eval [--json]               offline routing eval against a names-only baseline
+  eval [--json] [--prompts f] offline routing eval against a names-only baseline
   config                      show the config file path and the values in use
   learn [--days 90] [--apply] score the hook on your own past sessions, learn aliases, suggest a threshold
+    [--yes]                   say yes to reading your session logs (asked once, then remembered)
   lint [--all]                oversized skills, cut or vague descriptions, and the listing budget
   conflicts [--all]           same-job skills worded differently that compete for the same prompts
   prefer <winner> <loser>     pick which of two rivals wins (loser leaves the router, a hook warns if it loads)
@@ -237,10 +248,11 @@ function need(file, what) {
 
 // claude is a .cmd shim on Windows, so it needs a shell there. Node warns when args go to a shell
 // separately (DEP0190), so on Windows the fixed, quote-free args are joined into one command line.
-function claude(args) {
+function claude(args, quiet = false) {
+  const stdio = quiet ? 'ignore' : 'inherit';
   const r = process.platform === 'win32'
-    ? spawnSync(['claude', ...args].join(' '), { stdio: 'inherit', shell: true })
-    : spawnSync('claude', args, { stdio: 'inherit' });
+    ? spawnSync(['claude', ...args.map((a) => (/[\s&|<>^"]/.test(a) ? `"${a.replace(/"/g, '')}"` : a))].join(' '), { stdio, shell: true })
+    : spawnSync('claude', args, { stdio });
   return r.status === 0;
 }
 
@@ -313,7 +325,19 @@ switch (cmd) {
     break;
   }
   case 'apply': case 'install': {
-    if (cmd === 'install') { argv.push('--with-website'); writeDefaultConfig(OUT); }
+    if (cmd === 'install') {
+      writeDefaultConfig(OUT);
+      // the website branch is 20 combined skills with their sources, scripts included. say so, and
+      // let people who only want the router skip it
+      if (flag('no-website')) { console.log('skipping the website branch (--no-website)'); rmSync(join(OUT, 'with-website'), { force: true }); }
+      else {
+        argv.push('--with-website');
+        const files = [], walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) e.isDirectory() ? walk(join(d, e.name)) : files.push(e.name); };
+        walk(WEB);
+        const scripts = files.filter((f) => /\.(py|ts|js|mjs|cjs|sh|ps1)$/.test(f)).length;
+        console.log(`adding the website branch: ${readdirSync(WEB).length} skills, ${files.length} files (${scripts} of them scripts, none run by rwrapper). skip it with --no-website`);
+      }
+    }
     // applying twice re-syncs: take out exactly what the last apply added, then apply the new build
     const again = existsSync(join(OUT, 'state.json'));
     if (again) undo({ out: OUT });
@@ -324,11 +348,40 @@ switch (cmd) {
         extraSkills: stats.install.map((x) => ({ n: x.n, from: x.from })) });
       console.log(`${again ? 're-applied' : 'applied'}: ${st.addedOverrides.length} overrides, ${st.addedAllow.length} Read rules, ${st.installed.length} skills installed. Backup: ${st.backup}`);
     }
+    if (cmd === 'install') {
+      const { loadPacks } = await import('../lib/packs.mjs');
+      const m = JSON.parse(readFileSync(join(OUT, 'manifest.json'), 'utf8'));
+      const own = m.skills - (m.install?.length || 0);
+      const lim = config().smallLibrary;
+      if (lim && own < lim && !loadPacks(OUT).decision) {
+        console.log(`\nyou have ${own} skill${own === 1 ? '' : 's'}, so there isn't much for rwrapper to sort yet.`);
+        console.log('it can fetch 16 free, open source skill packs (about 630 skills) from their GitHub repos and graph them with yours:');
+        console.log('  rwrapper pack list      see what is in them first');
+        console.log('  rwrapper pack add       fetch all of them (or pack add <id> for single ones)');
+        console.log('  rwrapper pack no        keep it to your own skills');
+        console.log('Claude will also ask you once in your next session.');
+      }
+    }
     if (cmd === 'install' && !flag('no-plugin')) {
-      // install leaves an older copy in place, so the hooks would stay old: update right after.
-      // update refreshes the marketplace first, so a new release is found without a separate step
-      const ok = claude(['plugin', 'marketplace', 'add', 'rehancodes-web/rwrapper']) && claude(['plugin', 'install', 'rwrapper@rwrapper'])
-        && claude(['plugin', 'update', 'rwrapper@rwrapper']);
+      let ok;
+      if (flag('pin')) {
+        // pinned: the hooks run a copy of exactly this version, registered as a local marketplace,
+        // so nothing changes until you run install again with the version you want
+        const dir = join(OUT, 'pinned', VERSION);
+        rmSync(dir, { recursive: true, force: true });
+        for (const f of [...JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).files, 'package.json']) {
+          if (existsSync(join(ROOT, f))) cpSync(join(ROOT, f), join(dir, f), { recursive: true });
+        }
+        claude(['plugin', 'marketplace', 'remove', 'rwrapper'], true); // the GitHub one, if added before
+        ok = claude(['plugin', 'marketplace', 'add', dir]) && claude(['plugin', 'install', 'rwrapper@rwrapper']);
+        if (ok) console.log(`plugin pinned to ${VERSION} from ${dir}. it won't update until you run install again`);
+      } else {
+        // install leaves an older copy in place, so the hooks would stay old: update right after.
+        // update refreshes the marketplace first, so a new release is found without a separate step
+        ok = claude(['plugin', 'marketplace', 'add', 'rehancodes-web/rwrapper']) && claude(['plugin', 'install', 'rwrapper@rwrapper'])
+          && claude(['plugin', 'update', 'rwrapper@rwrapper']);
+        if (ok) console.log(`plugin follows new releases of rehancodes-web/rwrapper (what changed: https://github.com/rehancodes-web/rwrapper/blob/main/CHANGELOG.md). to stay on ${VERSION}, run install --pin`);
+      }
       if (!ok) console.log('could not add the plugin with the `claude` CLI. the tree is applied; add the hooks later with:\n  claude plugin marketplace add rehancodes-web/rwrapper\n  claude plugin install rwrapper@rwrapper\n  claude plugin update rwrapper@rwrapper');
     }
     console.log('start a new Claude Code session to see the new listing. undo any time with: rwrapper undo');
@@ -444,6 +497,21 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
   }
   case 'learn': {
     need('route.json', 'index');
+    // past sessions are private. say exactly what gets read and kept, and go ahead only on a yes
+    // (--yes, or typed at the prompt). the answer is remembered so later runs don't ask again
+    const consent = join(OUT, 'learn-consent');
+    if (!existsSync(consent) && !flag('yes')) {
+      console.log(`learn reads your past Claude Code sessions in ${join(HOME, '.claude', 'projects')} (the last ${Number(opt('days', 90)) || 90} days),`);
+      console.log('on this machine only. it keeps skill names and stemmed words, never your prompts, and sends nothing anywhere.');
+      let yes = false;
+      if (process.stdin.isTTY) {
+        const rl = (await import('node:readline')).createInterface({ input: process.stdin, output: process.stdout });
+        yes = /^y(es)?$/i.test((await new Promise((r) => rl.question('go ahead? [y/N] ', r))).trim());
+        rl.close();
+      } else console.log('run it again with --yes to go ahead');
+      if (!yes) break;
+    }
+    writeFileSync(consent, new Date().toISOString());
     const days = Number(opt('days', 90)) || 90;
     const cfg = config();
     const cur = Number(process.env.RWRAPPER_MIN_SCORE) || cfg.minScore;
@@ -468,7 +536,7 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
     console.log(JSON.stringify(c, null, 2));
     break;
   }
-  case 'eval': { need('route.json', 'index'); const r = await evaluate({ root: ROOT, out: OUT, quiet: flag('json') }); if (flag('json')) console.log(JSON.stringify(r, null, 2)); break; }
+  case 'eval': { need('route.json', 'index'); const r = await evaluate({ root: ROOT, out: OUT, quiet: flag('json'), ...(opt('prompts') ? { file: resolve(opt('prompts')) } : {}) }); if (flag('json')) console.log(JSON.stringify(r, null, 2)); break; }
   case 'flow': {
     const [sub = 'status', arg] = positional;
     const dir = opt('dir', process.cwd()), note = opt('note');
@@ -491,6 +559,55 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
       else throw new Error(`unknown flow command "${sub}"`);
     } catch (e) { console.error('rwrapper flow: ' + e.message); process.exitCode = 1; }
     break;
+  }
+  case 'pack': {
+    const P = await import('../lib/packs.mjs');
+    const sub = positional[0] || 'list';
+    const st = P.loadPacks(OUT);
+    if (sub === 'list') {
+      for (const p of P.PACKS) console.log(`  ${(st.installed[p.id] ? '✓ ' : '  ') + p.id.padEnd(12)} ${p.repo.padEnd(32)} ${p.license.padEnd(11)} ${p.what}`);
+      console.log(`\n${P.PACKS.length} packs, about 630 skills, fetched from each repo with git when you run \`rwrapper pack add [id ...]\``);
+      if (st.decision === 'no') console.log('you chose to stay with your own skills. pack add still works any time');
+      break;
+    }
+    if (sub === 'no') { st.decision = 'no'; P.savePacks(OUT, st); console.log('ok, staying with your own skills. rwrapper won\'t ask again (pack add still works any time)'); break; }
+    if (sub === 'add' || sub === 'remove') {
+      const ids = positional.slice(1);
+      const pick = ids.length ? P.PACKS.filter((p) => ids.includes(p.id)) : P.PACKS;
+      const bad = ids.filter((i) => !P.PACKS.some((p) => p.id === i));
+      if (bad.length) { console.error(`unknown pack: ${bad.join(', ')}. see rwrapper pack list`); process.exit(1); }
+      if (sub === 'add') {
+        if (!P.hasGit()) { console.error('pack add needs git on your PATH, nothing was changed'); process.exit(1); }
+        let total = 0;
+        for (const p of pick) {
+          process.stdout.write(`  fetching ${p.repo} ... `);
+          const r = P.addPack(p, { home: HOME, out: OUT });
+          if (r.error) { console.log('failed'); console.log('    ' + r.error); continue; }
+          const s = P.loadPacks(OUT);
+          s.installed[p.id] = { repo: r.repo, commit: r.commit, added: [...new Set([...(s.installed[p.id]?.added || []), ...r.added])] };
+          s.decision = 'yes';
+          P.savePacks(OUT, s);
+          total += r.added.length;
+          console.log(`${r.added.length} skill${r.added.length === 1 ? "" : "s"}${r.skipped.length ? `, ${r.skipped.length} skipped (a skill with that name is already yours)` : ''}`);
+        }
+        console.log(`added ${total} skills. each folder keeps its license and a ${'.rwrapper-pack.json'} saying where it came from`);
+      } else {
+        let total = 0;
+        for (const p of pick) total += P.removePack(p.id, { home: HOME, out: OUT }).removed.length;
+        console.log(`removed ${total} pack skills (only folders rwrapper added)`);
+      }
+      // graph the new library; if the tree is applied, re-sync it so new skills get sorted too
+      if (existsSync(join(OUT, 'state.json'))) {
+        undo({ out: OUT });
+        const { stats } = await build();
+        const proposal = JSON.parse(readFileSync(join(OUT, 'settings.proposed.json'), 'utf8'));
+        const st2 = apply({ home: HOME, out: OUT, settingsFile: SETTINGS, proposal, hubsSrc: join(OUT, 'hubs'), extraSkills: stats.install.map((x) => ({ n: x.n, from: x.from })) });
+        printStats(stats);
+        console.log(`re-applied: ${st2.addedOverrides.length} overrides. start a new session to see the new hubs`);
+      } else { const { stats } = await build(); printStats(stats); }
+      break;
+    }
+    console.error('usage: rwrapper pack [list|add [id ...]|remove [id ...]|no]'); process.exit(1);
   }
   case 'help': console.log(HELP); break;
   default: console.error(`rwrapper: unknown command "${cmd}"\n`); console.log(HELP); process.exitCode = 1;

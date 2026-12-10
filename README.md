@@ -64,9 +64,10 @@ no skills of your own to spare? `npm run demo` builds a tree from the 35 made up
 
 - 1,985 skills scanned in 3.8s the first time and 1.1s after that from the cache
 - 384 exact duplicates and 230 near duplicates found, and 125 skills folded into the website r-skills
-- 1,262 skills left, sorted into 11 hubs
+- 1,251 skills left, sorted into 11 hubs (it used to count its own 11 installed hubs as skills too, thats fixed)
 - listing goes from about 122k tokens of names and descriptions down to about 1.8k, which fits the 2k budget of a 200k context model
-- router gets the right skill in the top 3 on 84% of the test prompts and the right hub on 91%, names alone get 59%
+- router gets the right skill in the top 3 on 91% of the test prompts and the right hub on 97%, names alone get 59%. i wrote those 32 prompts myself so take it as a sanity check, not a benchmark
+- on the 35-skill demo library in `examples/demo-home` its 84% top 3, scored with `examples/demo-prompts.json` because the main answer key names skills only my machine has. `rwrapper eval` now skips prompts whose answer isnt installed instead of counting them as misses
 - hook fires on 0 of 20 chatty prompts like "thanks" or "push it"
 - a new session started at 28k to 33k tokens of context instead of 74.6k
 - replayed on 2,282 of my real prompts, the hook would have spoken on 639 of them with the old rule and only 9 of those were followed by the skill it named. long pasted briefs piled up score on a few common words. a density check took that to 141, keeping 5 of the 9
@@ -94,9 +95,11 @@ full breakdown and the known misses in [docs/BENCHMARKS.md](docs/BENCHMARKS.md)
 ## what it does
 
 - **finds duplicates**: sha1 for exact copies and MinHash with LSH for near copies, so 6 translated or renamed copies of one skill become 1
-- **sorts everything**: 10 sections and about 90 subsections, pack prefixes like `gsd-` decide first, and whatever fits nowhere gets clustered into `rmisc`
+- **sorts everything**: 10 sections and about 90 subsections, pack prefixes like `gsd-` decide first, and whatever fits nowhere gets clustered into `rmisc`. a skill needs the subsection's word in its name or twice in its description to get placed, so one stray keyword doesnt drag it into the wrong hub
+- **grows hubs from your skills**: when 6 or more skills share a field the built-in sections dont know (like 8 game dev skills), they get their own hub, `rgame` and so on. built-in hubs with only 1 or 2 of your skills fold into `rmisc` once you have 30+ skills, so the listing doesnt fill up with near empty hubs
+- **offers packs to small libraries**: under 300 skills, Claude asks you once whether to fetch 16 public skill packs (about 630 skills) from their own GitHub repos and graph them with yours, or stay with what you have. `rwrapper pack list` shows them
 - **writes hub skills**: each hub description is picked to cover as many of its skills as it can, sized so the hubs and pinned skills fit the listing budget of your context window. small subsections go inline and big ones get their own tree file
-- **hides the leaves**: `apply` sets them to `user-invocable-only`, so theyre still in the / menu but out of the listing
+- **hides the leaves**: `apply` sets them to `user-invocable-only`, so theyre still in the / menu but out of the listing. Claude reaches them through the hub it loads, which lists every skill in it with its path, and the hook line is only a shortcut on top of that
 - **routes prompts**: a hook scores every prompt against the whole index and adds one line naming the skill, only when the match is strong and dense enough that a long brief cant trigger it on a few common words
 - **learns from your sessions**: `rwrapper learn` reads your own past sessions locally and shows how often the hook was followed, ignored or quiet when a skill got used, learns your words for skills the index missed (only if they help on your newest prompts) and only suggests a new threshold once there is enough evidence
 - **finds rivals**: `rwrapper conflicts` finds same-job skills worded differently, the kind that silently take runs from each other. `rwrapper prefer` picks a winner, the loser leaves the router and a hook flags it if it still gets loaded
@@ -189,7 +192,8 @@ where an r-skill builds on someone elses skill that came without a license, it p
 | `rwrapper doctor` | what the build found, what apply would change, whats applied |
 | `rwrapper tree [section]` | print the tree |
 | `rwrapper explain <skill>` | where a skill sits, what it duplicates or merged into |
-| `rwrapper learn [--apply]` | score the hook on your own past sessions, learn aliases, suggest a threshold |
+| `rwrapper learn [--apply]` | score the hook on your own past sessions, learn aliases, suggest a threshold (asks before reading your logs) |
+| `rwrapper pack [list\|add\|remove\|no]` | public skill packs for small libraries, fetched from their own repos |
 | `rwrapper lint` | oversized skills, cut or vague descriptions, listing budget |
 | `rwrapper conflicts` | same-job skills that compete for the same prompts |
 | `rwrapper prefer <winner> <loser>` | pick the winner of a rival pair, `--suggested` takes every suggestion at 0.85+ |
@@ -202,7 +206,7 @@ where an r-skill builds on someone elses skill that came without a license, it p
 
 `rw` works as a short name. inside a session every one of these is `/rwrapper <command>`
 
-options: `--home <dir>`, `--out <dir>`, `--settings <file>`, `--version`. `install` and `uninstall` take `--no-plugin` to skip the plugin step, `build` takes `--no-safety` to skip the scan
+options: `--home <dir>`, `--out <dir>`, `--settings <file>`, `--version`. `install` and `uninstall` take `--no-plugin` to skip the plugin step, `install --no-website` skips the website branch and `install --pin` keeps the plugin on that exact version (see [SECURITY.md](SECURITY.md)), `build` takes `--no-safety` to skip the scan
 
 ## configuration
 
@@ -251,7 +255,7 @@ all optional, in `~/.claude/rwrapper/config.json` (`install` writes one with the
 
 ## privacy
 
-everything runs on your machine. no network calls, no telemetry, no model calls, no API keys. it reads skill files and `~/.claude.json` for use counts and writes inside `~/.claude/rwrapper`. `rwrapper learn` also reads your session logs in `~/.claude/projects`, only when you run it, and keeps skill names and stemmed words, never your prompts. the safety scan reads the text files in each skill folder and never runs them. `apply` is the only thing that changes `settings.json` and it backs it up first. details in [SECURITY.md](SECURITY.md)
+everything runs on your machine. no telemetry, no model calls, no API keys, and no network except `rwrapper pack add`, which fetches the packs you pick with git. `node scripts/check.mjs` checks that and fails if anything else in the code could reach the network. it reads skill files and `~/.claude.json` for use counts and writes inside `~/.claude/rwrapper`. `rwrapper learn` also reads your session logs in `~/.claude/projects`, only when you run it and say yes, and keeps skill names and stemmed words, never your prompts. the safety scan reads the text files in each skill folder and never runs them. `apply` is the only thing that changes `settings.json` and it backs it up first. details in [SECURITY.md](SECURITY.md)
 
 ## troubleshooting
 

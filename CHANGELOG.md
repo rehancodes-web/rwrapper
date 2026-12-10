@@ -2,6 +2,21 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.6.0 · 2026-12-10
+
+- hubs grow from what you have installed. 6 or more skills in a field the built-in sections dont cover get their own hub (8 game skills became `rgame`), and built-in hubs holding only 1 or 2 of your skills fold into `rmisc` once you have 30+
+- placement is stricter: the subsection word has to be in the skill's name or twice in its description, so game skills stopped getting spread over 5 hubs by one stray word
+- rwrapper stopped reading its own installed hubs back in as skills. on my library that was 11 fake entries, and one of them grew a bogus `rcouncil` hub
+- the tree's subsection words now count a little in routing. on my library top 1 went 78% to 81%, top 3 84% to 91%, right hub 91% to 97%, hook silent on 1 of 32 instead of 4, and still 0 of 20 false fires
+- `rwrapper eval` skips prompts whose expected skills arent installed, and takes `--prompts <file>`. the demo library has its own answer key in `examples/demo-prompts.json`: 81% top 1, 84% top 3, where the old key scored it 66% because it asked for skills only my machine has
+- new `rwrapper pack` command: list, add, remove or say no to 16 public skill packs. they're fetched from their own GitHub repos with git, keep their license and a file saying the repo and commit, and `pack remove` only deletes folders it added. libraries under 300 skills get asked once by Claude at session start (up to 3 sessions if theres no answer) and once at the end of install
+- skill names, paths and descriptions are cleaned before they go into hub files or the hook line: no line breaks, control characters, zero-width or bidi marks, or backticks, and names keep plain name characters only
+- the Read rules are narrower: plugin skill folders only (`plugins/cache/*/*/*/skills/**`) instead of all plugin code, and rwrapper's hubs and tree instead of its whole folder. all 1,251 skill paths on my machine are still covered
+- `scripts/check.mjs` fails if anything in `bin/` or `lib/` loads a network module, calls fetch or starts a program other than node, claude or git (git only in the pack code)
+- `install --no-website` skips the website branch, and install now says how many files and scripts that branch has. `install --pin` installs the plugin from a local copy of that version so it doesnt follow new releases
+- `learn` says what it reads and keeps and asks before reading your session logs, once. `--yes` for scripts
+- on Windows the `claude` cli calls quote paths with spaces
+
 ## 0.5.3 · 2026-12-09
 
 - a settings.json with a comment or trailing comma used to crash install with a stack trace. now it stops with one line naming the file and the spot, before anything is changed

@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="rwrapper">
 <meta property="og:title" content="rwrapper: 1,985 skills installed, Claude reads 11">
-<meta property="og:description" content="A local skill router for Claude Code. The listing goes from about 122k tokens to 1.8k, and the right skill lands in the top 3 on 84% of test prompts.">
+<meta property="og:description" content="A local skill router for Claude Code. The listing goes from about 122k tokens to 1.8k, and the right skill lands in the top 3 on 91% of test prompts.">
 <meta property="og:url" content="https://rehancodes-web.github.io/rwrapper/">
 <meta property="og:image" content="https://rehancodes-web.github.io/rwrapper/og.png">
 <meta property="og:image:width" content="1200">
@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="site.css?v=6a1d">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"rwrapper","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"A Claude Code plugin that sorts every installed skill into a graph of hub skills, hides the leaves from the always-on listing and routes each prompt to the right skill locally.","url":"https://rehancodes-web.github.io/rwrapper/","downloadUrl":"https://www.npmjs.com/package/@rehancodes-web/rwrapper","codeRepository":"https://github.com/rehancodes-web/rwrapper","license":"https://opensource.org/licenses/MIT","softwareVersion":"0.5.3","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"rwrapper","applicationCategory":"DeveloperApplication","operatingSystem":"Windows, macOS, Linux","description":"A Claude Code plugin that sorts every installed skill into a graph of hub skills, hides the leaves from the always-on listing and routes each prompt to the right skill locally.","url":"https://rehancodes-web.github.io/rwrapper/","downloadUrl":"https://www.npmjs.com/package/@rehancodes-web/rwrapper","codeRepository":"https://github.com/rehancodes-web/rwrapper","license":"https://opensource.org/licenses/MIT","softwareVersion":"0.6.0","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
 </script>
 <script src="data.js?v=6a1d" defer></script>
 <script src="site.js?v=6a1d" defer></script>
@@ -59,7 +59,7 @@
   <section class="hero" aria-labelledby="hero-h">
     <div class="wrap hero-in">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>open source Claude Code plugin · v0.5.3</p>
+        <p class="eyebrow"><span class="pulse" aria-hidden="true"></span>open source Claude Code plugin · v0.6.0</p>
         <h1 id="hero-h">1,985 skills installed.<br><span class="grad">Claude reads 11.</span></h1>
         <p class="lede">Past a few hundred skills, Claude Code cuts most skill descriptions and starts guessing from names. rwrapper sorts every skill on your laptop into a graph, so Claude loads 11 hubs and walks straight to the one skill your prompt needs.</p>
         <div class="install-strip">
@@ -71,7 +71,7 @@
         </div>
         <ul class="kpis" aria-label="Results on the author's machine">
           <li><b>122k → 1.8k</b><span>tokens of skill listing per session</span></li>
-          <li><b>84%</b><span>right skill in the top 3</span></li>
+          <li><b>91%</b><span>right skill in the top 3</span></li>
           <li><b>0</b><span>model calls, deps or network requests</span></li>
         </ul>
       </div>
@@ -189,9 +189,9 @@
       <h2 id="p-h">Tested against names alone</h2>
       <p class="intro">The baseline is the listing with every description dropped, the cheapest way to make it fit. 32 test prompts.</p>
       <div class="vs" data-grow>
-        <div class="vs-row"><span class="vs-k">right skill first</span><span class="vs-b base"><i data-w="50"></i></span><span class="vs-v">50%</span><span class="vs-b ours"><i data-w="78"></i></span><span class="vs-v strong">78%</span></div>
-        <div class="vs-row"><span class="vs-k">right skill in the top 3</span><span class="vs-b base"><i data-w="59"></i></span><span class="vs-v">59%</span><span class="vs-b ours"><i data-w="84"></i></span><span class="vs-v strong">84%</span></div>
-        <div class="vs-row"><span class="vs-k">right hub</span><span class="vs-b base"><i data-w="0"></i></span><span class="vs-v">n/a</span><span class="vs-b ours"><i data-w="91"></i></span><span class="vs-v strong">91%</span></div>
+        <div class="vs-row"><span class="vs-k">right skill first</span><span class="vs-b base"><i data-w="50"></i></span><span class="vs-v">50%</span><span class="vs-b ours"><i data-w="81"></i></span><span class="vs-v strong">81%</span></div>
+        <div class="vs-row"><span class="vs-k">right skill in the top 3</span><span class="vs-b base"><i data-w="59"></i></span><span class="vs-v">59%</span><span class="vs-b ours"><i data-w="91"></i></span><span class="vs-v strong">91%</span></div>
+        <div class="vs-row"><span class="vs-k">right hub</span><span class="vs-b base"><i data-w="0"></i></span><span class="vs-v">n/a</span><span class="vs-b ours"><i data-w="97"></i></span><span class="vs-v strong">97%</span></div>
         <div class="vs-legend"><span><i class="k base"></i>names only</span><span><i class="k ours"></i>rwrapper</span></div>
       </div>
       <div class="story">
@@ -268,7 +268,7 @@
         <details><summary>What is rwrapper?</summary><p>A Claude Code plugin that sorts every installed skill into a graph of 11 hub skills, hides the rest from the listing Claude loads each session and routes each prompt to the skill that fits.</p></details>
         <details><summary>Who is it for?</summary><p>Anyone with more than a few hundred skills installed, usually from skill packs. With a small library the listing already fits and you won't see much difference.</p></details>
         <details><summary>Does it delete my skills?</summary><p>No. Hidden skills are set to user-invocable-only, so they're out of the listing and still in your / menu. apply backs up settings.json first and undo puts it back exactly.</p></details>
-        <details><summary>Does anything leave my machine?</summary><p>No. There are no model calls, no API keys and no network requests. Sorting, dedupe and routing are plain code with zero dependencies.</p></details>
+        <details><summary>Does anything leave my machine?</summary><p>No model calls, no API keys, no telemetry. The one command that downloads anything is <code>rwrapper pack add</code>, which fetches the skill packs you pick with git. A check in CI fails if any other code could reach the network. Sorting, dedupe and routing are plain code with zero dependencies.</p></details>
         <details><summary>What does it cost in tokens?</summary><p>Building the graph costs nothing. The listing Claude loads goes from about 122k tokens to about 1.8k, and the hook adds one short line when it finds a strong match.</p></details>
         <details><summary>What if it points at the wrong skill?</summary><p>The hook names a likely skill and a close second, and Claude reads it and decides. On a weak match it says nothing. <code>conflicts</code> and <code>prefer</code> settle skills that keep stealing each other's prompts.</p></details>
         <details><summary>How do I update or remove it?</summary><p>Run the install command again to update. <code>npx @rehancodes-web/rwrapper uninstall</code> takes out only the keys it added.</p></details>
@@ -296,7 +296,7 @@
 
 <footer class="foot">
   <div class="wrap foot-in">
-    <span>rwrapper 0.5.3 · MIT · type: Geist and Geist Mono (OFL)</span>
+    <span>rwrapper 0.6.0 · MIT · type: Geist and Geist Mono (OFL)</span>
     <nav aria-label="Project links">
       <a href="https://github.com/rehancodes-web/rwrapper">GitHub</a>
       <a href="https://www.npmjs.com/package/@rehancodes-web/rwrapper">npm</a>

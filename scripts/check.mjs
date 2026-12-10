@@ -29,6 +29,23 @@ for (const ev of Object.values(hooks.hooks)) for (const h of ev.flatMap((x) => x
 }
 for (const f of j('package.json').files) if (!existsSync(join(ROOT, f))) errs.push(`package.json files lists missing ${f}`);
 
+// "no network calls" should be checkable, not just claimed. the runtime code may not load a network
+// module or call fetch, and the only programs it may start are node itself, the claude CLI (for
+// plugin install) and git, which only lib/packs.mjs runs, for `rwrapper pack add`
+const NET = /\bfetch\s*\(|['"]node:(https?|http2|net|tls|dgram|dns)['"]|['"](https?|net|tls|dgram|dns)['"]\s*\)|\bWebSocket\b|\bXMLHttpRequest\b/;
+const SPAWN = /\b(spawn|spawnSync|exec|execSync|execFile|execFileSync|fork)\s*\(/g;
+const ALLOWED_SPAWN = { 'bin/hook.mjs': ['process.execPath'], 'bin/rw.mjs': ['process.execPath', "'claude'", "['claude'"], 'lib/packs.mjs': ["'git'"] };
+for (const dir of ['bin', 'lib']) {
+  for (const f of readdirSync(join(ROOT, dir)).filter((f) => f.endsWith('.mjs'))) {
+    const rel = dir + '/' + f, src = readFileSync(join(ROOT, dir, f), 'utf8');
+    if (rel !== 'lib/safety.mjs' && NET.test(src)) errs.push(`${rel} uses a network API`); // safety.mjs only holds patterns it looks for
+    for (const m of src.matchAll(SPAWN)) {
+      const arg = src.slice(m.index + m[0].length).trimStart();
+      if (!(ALLOWED_SPAWN[rel] || []).some((a) => arg.startsWith(a))) errs.push(`${rel} starts a program it is not allowed to: ${arg.slice(0, 40)}`);
+    }
+  }
+}
+
 for (const d of readdirSync(join(ROOT, 'branches', 'website', 'skills'))) {
   const s = join(ROOT, 'branches', 'website', 'skills', d, 'sources');
   if (!existsSync(s)) continue;
