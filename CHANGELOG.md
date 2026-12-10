@@ -2,6 +2,10 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.11.1 · 2026-12-10
+
+- "All skills" is the first answer in the question again and marked recommended, since the listing stays at about a dozen hubs however many skills come in. the project match moved to second as "Just what fits this project", then pick domains, then just mine
+
 ## 0.11.0 · 2026-12-10
 
 - skills that fit two hubs about as well show up in both. the router keeps one home, the second hub lists them under "also relevant here". on the 25 packs that's 200 of 2,016 skills, and it rescues 32 that were filed in a hub the pack authors wouldn't pick: 88.2% → 91.1% reachable. 93.0% → 93.8% on my library. listing size and routing unchanged. `alsoRatio` in config.json tunes it, 1.01 turns it off

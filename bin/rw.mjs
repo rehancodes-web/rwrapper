@@ -393,7 +393,7 @@ switch (cmd) {
         console.log(`\nyou have ${own} skill${own === 1 ? '' : 's'} of your own.`);
         console.log(`rwrapper can fetch ${PACKS.length} free, open source skill packs, ${PACK_SKILLS} skills and about ${PACK_MB} MB, and graph them with yours. by domain:`);
         for (const g of GROUPS) console.log(`  ${g.id.padEnd(9)} ${String(g.n).padStart(4)} skills ${String(g.mb).padStart(3)} MB  ${g.what}`);
-        console.log('  rwrapper pack add all          fetch everything');
+        console.log('  rwrapper pack add all          fetch everything (recommended)');
         console.log('  rwrapper pack add code data    fetch some domains (or single packs, see pack list)');
         console.log('  rwrapper pack no               keep it to your own skills');
         console.log('Claude will also ask you once in your next session.');

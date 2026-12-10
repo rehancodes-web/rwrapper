@@ -441,7 +441,7 @@ test('packs: every library gets the offer once, and pack no records the answer',
   const first = JSON.parse(run()).hookSpecificOutput.additionalContext;
   assert.match(first, /pack add/);
   assert.match(first, /pack no/);
-  assert.match(first, /Download nothing unless they pick "All skills" or domains/);
+  assert.match(first, /Download nothing unless they pick an answer that downloads/);
   assert.match(first, /Security \(security\): \d+ skills, \d+ MB/);
   assert.equal(run(), '', 'asked once only, even without an answer');
   rw(home, 'pack', 'no');
@@ -511,7 +511,7 @@ test('first session after a plugin-only install: builds in the background and as
   const first = execFileSync(process.execPath, [HOOK, 'refresh'], { input: '{}', encoding: 'utf8', env });
   const say = JSON.parse(first).hookSpecificOutput.additionalContext;
   assert.match(say, /rwrapper was just added/);
-  assert.match(say, /"All skills".*pack add all --apply/);
+  assert.match(say, /"All skills \(Recommended\)".*pack add all --apply/);
   assert.match(say, /"Pick domains".*pack add <domain ids> --apply/);
   assert.match(say, /"Just my \d+ skills".*pack no --apply/);
   assert.ok(existsSync(join(out, 'firstrun.json')));
@@ -626,9 +626,11 @@ test('domain picks come from the project files, and the question puts them first
   assert.deepEqual(P.recommendDomains(py), ['code', 'data']);
   const say = P.offerText({ skills: 12, cmd: 'rw', apply: true, recommend: ['code', 'data'] });
   assert.match(say, /four answers/);
-  assert.match(say, /"Recommended for this project" \(Coding \+ Data and databases\).*pack add code data --apply/);
+  assert.match(say, /"Just what fits this project" \(Coding \+ Data and databases\).*pack add code data --apply/);
+  const order = say.split('\n').filter((l) => /^  "/.test(l)).map((l) => l.match(/^  "([^"]+)"/)[1]);
+  assert.deepEqual(order, ['All skills (Recommended)', 'Just what fits this project', 'Pick domains', 'Just my 12 skills'], 'all skills comes first and is the recommended one');
   assert.match(say, /graphify query/, 'small libraries hear about graphify savings');
-  assert.doesNotMatch(P.offerText({ skills: 12, cmd: 'rw' }), /Recommended/);
+  assert.doesNotMatch(P.offerText({ skills: 12, cmd: 'rw' }), /Just what fits/);
 });
 
 test('demo graphs into a temp folder and leaves ~/.claude alone', () => {
