@@ -1,0 +1,17 @@
+name: usage report
+description: share your rwrapper report (numbers only) so the README numbers come from more than one machine
+labels: [report]
+body:
+  - type: textarea
+    id: report
+    attributes:
+      label: output of rwrapper report
+      description: run `npx @rehancodes-web/rwrapper report` and paste it. it has counts only, no skill names, paths or prompts
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: feel
+    attributes:
+      label: anything that felt off
+      description: a hub that seemed wrong, a skill Claude never found, a slow build

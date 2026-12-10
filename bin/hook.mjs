@@ -35,7 +35,7 @@ switch (process.argv[2]) {
     await setupGraphify();
     if (!existsSync(m)) { await firstRun(); break; }
     // what Claude gets told at session start, sent as one block
-    const notes = [await offerPacks(m), await graphifyHint()].filter(Boolean);
+    const notes = [await offerPacks(m), await setupSummary(m), await graphifyHint()].filter(Boolean);
     if (notes.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: notes.join('\n\n') } }));
     const { skillRoots } = await import('../lib/scan.mjs');
     if (!stale(statSync(m).mtimeMs, skillRoots(HOME))) break;
@@ -71,6 +71,21 @@ async function offerPacks(manifestFile) {
   const launcher = existsSync(join(OUT, 'rw.mjs')) ? join(OUT, 'rw.mjs') : CLI; // the short path, kept current by install
   const cmd = `node "${launcher.replace(/\\/g, '/')}"`;
   return offerText({ skills: own, hubs: m.hubs, cmd });
+}
+
+// the first session after the tree is applied: one line for the user on what changed, then never again
+async function setupSummary(manifestFile) {
+  const { readFileSync, writeFileSync } = await import('node:fs');
+  const mark = join(OUT, 'summary-shown');
+  if (!existsSync(join(OUT, 'state.json')) || existsSync(mark)) return '';
+  writeFileSync(mark, new Date().toISOString());
+  const m = JSON.parse(readFileSync(manifestFile, 'utf8'));
+  let held = 0;
+  try { held = JSON.parse(readFileSync(join(OUT, 'safety.json'), 'utf8')).quarantined.length; } catch {}
+  const k = (x) => (x >= 1000 ? (x / 1000).toFixed(1) + 'k' : String(x));
+  const launcher = existsSync(join(OUT, 'rw.mjs')) ? join(OUT, 'rw.mjs') : CLI;
+  const cmd = `node "${launcher.replace(/\\/g, '/')}"`;
+  return `[rwrapper] Setup finished. In one short line at the start of your first reply, tell the user: ${m.skills} skills are now sorted into ${m.hubs} hubs, and the skill listing Claude loads every session went from about ${k(m.listing.beforeTokens)} to ${k(m.listing.afterTokens)} tokens${held ? `; the safety scan held back ${held} skill${held === 1 ? '' : 's'} (\`${cmd} safety\` shows why)` : ''}; \`${cmd} undo\` reverses everything. Then carry on with what they asked.`;
 }
 
 // graphify is the default way to look around a codebase: point Claude at the graph if the project
@@ -111,8 +126,8 @@ async function firstRun() {
   const { offerText } = await import('../lib/packs.mjs');
   const launcher = existsSync(join(OUT, 'rw.mjs')) ? join(OUT, 'rw.mjs') : CLI;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext:
-    '[rwrapper] rwrapper was just added. It is sorting the installed skills into a graph of hubs in the background and setting up graphify (a code graph Claude queries instead of reading whole files).\n'
-    + offerText({ skills: own, hubs: 0, cmd: `node "${launcher.replace(/\\/g, '/')}"`, apply: true }) } }));
+    '[rwrapper] rwrapper was just added. It is sorting the installed skills into a graph of hubs in the background.\n'
+    + offerText({ skills: own, hubs: 0, cmd: `node "${launcher.replace(/\\/g, '/')}"`, apply: true, graphify: existsSync(join(OUT, 'graphify-started')) }) } }));
   const { loadPacks, savePacks } = await import('../lib/packs.mjs');
   const st = loadPacks(OUT); st.offered = (st.offered || 0) + 1; savePacks(OUT, st);
 }

@@ -441,11 +441,12 @@ test('packs: every library gets the offer once, and pack no records the answer',
   const first = JSON.parse(run()).hookSpecificOutput.additionalContext;
   assert.match(first, /pack add/);
   assert.match(first, /pack no/);
-  assert.match(first, /Download nothing unless they pick "All skills"/);
+  assert.match(first, /Download nothing unless they pick "All skills" or domains/);
+  assert.match(first, /Security \(security\): \d+ skills, \d+ MB/);
   assert.equal(run(), '', 'asked once only, even without an answer');
   rw(home, 'pack', 'no');
   assert.equal(JSON.parse(readFileSync(join(out, 'packs.json'), 'utf8')).decision, 'no');
-  assert.match(rw(home, 'pack', 'list'), /ecc\s+affaan-m\/ECC/);
+  assert.match(rw(home, 'pack', 'list'), /ecc\s+\d+ skills\s+affaan-m\/ECC/);
 });
 
 test('packs: findSkills skips nested skills, tests and examples', async () => {
@@ -510,7 +511,8 @@ test('first session after a plugin-only install: builds in the background and as
   const first = execFileSync(process.execPath, [HOOK, 'refresh'], { input: '{}', encoding: 'utf8', env });
   const say = JSON.parse(first).hookSpecificOutput.additionalContext;
   assert.match(say, /rwrapper was just added/);
-  assert.match(say, /"All skills".*pack add --apply/);
+  assert.match(say, /"All skills".*pack add all --apply/);
+  assert.match(say, /"Pick domains".*pack add <domain ids> --apply/);
   assert.match(say, /"Just my \d+ skills".*pack no --apply/);
   assert.ok(existsSync(join(out, 'firstrun.json')));
   for (let i = 0; i < 100 && !existsSync(join(out, 'manifest.json')); i++) await new Promise((r) => setTimeout(r, 200));
@@ -553,4 +555,43 @@ test('placement: security, data and document skills land in their own hubs, even
     const d = readFileSync(join(home, '.claude', 'rwrapper', 'hubs', f, 'SKILL.md'), 'utf8').match(/^description: (.*)$/m)[1];
     assert.ok(d.length <= 1024, f + ' description fits');
   }
+});
+
+test('packs by domain: groups expand to packs, counts add up, unknown words are refused', async () => {
+  const P = await import('../lib/packs.mjs');
+  assert.equal(P.GROUPS.reduce((s, g) => s + g.packs.length, 0), P.PACKS.length, 'every pack is in exactly one domain');
+  assert.equal(P.GROUPS.reduce((s, g) => s + g.n, 0), P.PACK_SKILLS);
+  assert.deepEqual(P.expandPicks(['security']).packs.map((p) => p.id).sort(), ['cyber', 'trailofbits']);
+  assert.deepEqual(P.expandPicks(['data', 'gsap']).packs.map((p) => p.id).sort(), ['excel', 'gsap', 'neon', 'scientific', 'supabase']);
+  assert.equal(P.expandPicks(['all']).packs.length, P.PACKS.length);
+  assert.deepEqual(P.expandPicks(['nope']).bad, ['nope']);
+});
+
+test('report has numbers only, and the setup summary is said once after apply', () => {
+  const home = fixtureHome();
+  const out = join(home, '.claude', 'rwrapper');
+  const settings = join(home, '.claude', 'settings.json');
+  writeFileSync(settings, '{}');
+  rw(home, 'build');
+  const rep = rw(home, 'report');
+  assert.match(rep, /\d+ skills, \d+ hubs/);
+  const rt = JSON.parse(readFileSync(join(out, 'route.json'), 'utf8'));
+  for (const d of rt.docs) assert.ok(!rep.includes(d.n), 'no skill names in the report: ' + d.n);
+  rw(home, 'apply', '--settings', settings);
+  const HOOK = join(dirname(RW), 'hook.mjs');
+  const env = { ...process.env, RWRAPPER_HOME: out, RWRAPPER_USER_HOME: home };
+  writeFileSync(join(out, 'packs.json'), JSON.stringify({ decision: 'no', installed: {} }));
+  const once = execFileSync(process.execPath, [HOOK, 'refresh'], { input: '{}', encoding: 'utf8', env });
+  assert.match(once, /Setup finished/);
+  assert.match(once, /tokens/);
+  const twice = execFileSync(process.execPath, [HOOK, 'refresh'], { input: '{}', encoding: 'utf8', env });
+  assert.ok(!twice.includes('Setup finished'), 'said once only');
+});
+
+test('graphify off turns the note and the install off in config', () => {
+  const home = fixtureHome();
+  rw(home, 'graphify', 'off');
+  assert.equal(JSON.parse(readFileSync(join(home, '.claude', 'rwrapper', 'config.json'), 'utf8')).graphify, false);
+  rw(home, 'graphify', 'on');
+  assert.equal(JSON.parse(readFileSync(join(home, '.claude', 'rwrapper', 'config.json'), 'utf8')).graphify, undefined);
 });

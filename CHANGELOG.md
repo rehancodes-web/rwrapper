@@ -2,6 +2,16 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.9.0 · 2026-12-10
+
+- the first question has three answers now: all skills, pick domains, or just mine. domains are coding, security, data and databases, web and UI, documents, product and marketing, video and token savers, and each one shows its skill count and size, measured on a real download (2,086 skills and 130 MB for all of it). `pack add` takes domains too, `pack add code data`
+- `pack list` is grouped by domain with the skill count of every pack
+- after a download the safety scan says in plain words which new skills it held back and why, grouped by reason, with how to look and how to let one in. the two security packs hold back 22
+- the first session after setup gets one line from Claude: how many skills went into how many hubs, the listing before and after, and how to undo
+- a plugin-only install says up front that graphify is being installed and that `rwrapper graphify off` removes it. `graphify on` turns it back on
+- new `rwrapper report` prints counts only, no skill names, paths or prompts, for a new usage report issue form. with `learn` turned on it adds how often Claude used the skill the hook named
+- a weekly packs workflow fetches every pack and fails if one comes back empty or under half its listed size, so a repo that moves its skills shows up within a week instead of when someone notices
+
 ## 0.8.1 · 2026-12-10
 
 - 38 more subsections, about 140 now. code got refactoring and legacy, profiling, async and concurrency, shell and CLI, desktop apps, editor extensions, compilers and WASM, embedded and robotics, auth, payments, queues and realtime, caching, search engines. cyber got threat modelling, bug bounty, mobile app security, secrets, AI and LLM security, scanning your own app. data got vector DBs, NoSQL and graph DBs, MySQL/SQLite/ORMs, stats and forecasting, MLOps, fine-tuning. devops got serverless, SRE, GitOps, FinOps, backups. agents got RAG, browser agents, voice agents, web got CMS, i18n and PWAs, docs got LaTeX and API docs

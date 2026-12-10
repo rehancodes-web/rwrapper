@@ -13,7 +13,8 @@ import { SECTIONS } from '../lib/taxonomy.mjs';
 import { propose, apply, undo, listingChars } from '../lib/settings.mjs';
 import { runHook, route, loadRoute } from '../lib/route.mjs';
 import { evaluate } from '../lib/eval.mjs';
-import { scanSkills, isQuarantined, quarantineIndex } from '../lib/safety.mjs';
+import { scanSkills, isQuarantined, quarantineIndex, RULES as SAFETY_RULES } from '../lib/safety.mjs';
+const RULE_WHY = Object.fromEntries(SAFETY_RULES.map((r) => [r.id, r.why]));
 import { loadConfig, configPath, writeDefaultConfig, ignored } from '../lib/config.mjs';
 import { learn } from '../lib/learn.mjs';
 import { lintSkills, budget, RULES } from '../lib/lint.mjs';
@@ -161,12 +162,13 @@ setup
   uninstall                   undo everything apply did and remove the plugin
   apply                       install hubs (+ website r-skills), hide leaves from the listing, add Read rules
   undo                        put settings and skills back exactly as before apply
-  pack [list]                 public skill packs rwrapper can fetch for a small library, and which you have
-  pack add [id ...]           fetch packs from their GitHub repos with git, then graph everything (all if no id)
+  pack [list]                 public skill packs rwrapper can fetch, by domain, and which you have
+  pack add [all|domain|id]    fetch packs from their GitHub repos with git, then graph everything (pack add code data)
   pack remove [id ...]        take out exactly the skill folders a pack added
   pack no                     stay with your own skills, rwrapper stops offering the packs
     [--apply]                 with pack add or pack no: also apply the tree if it isn't applied yet
-  graphify                    install graphify (the code graph Claude queries) if it's missing
+  report                      numbers only (no skill names or prompts) to paste into a github issue
+  graphify [on|off]           install graphify (the code graph Claude queries), or remove it and stop the session note
 
 inspect
   doctor                      what the build found, what apply would change, and whether it is applied
@@ -252,6 +254,20 @@ function need(file, what) {
 // claude is a .cmd shim on Windows, so it needs a shell there. Node warns when args go to a shell
 // separately (DEP0190), so on Windows the fixed, quote-free args are joined into one command line.
 // rebuild and (re)apply, so the listing matches the library. undo stays exact: undo first, then apply
+// after a pack download: say in plain words which new skills the safety scan held back and why
+function explainQuarantine(added) {
+  const f = join(OUT, 'safety.json');
+  if (!existsSync(f)) return;
+  const r = JSON.parse(readFileSync(f, 'utf8'));
+  const held = r.quarantined.filter((n) => added.has(n) || added.has(n.split(':').pop()));
+  if (!held.length) { console.log('safety scan: none of the new skills were held back'); return; }
+  const why = {};
+  for (const n of held) for (const x of r.findings[n]?.findings || []) if (x.sev === 'high') (why[x.rule] ||= []).push(n);
+  console.log(`\nsafety scan held back ${held.length} of the new skills. they stay in the / menu, but the hubs, router and listing leave them out until you look:`);
+  for (const [rule, names] of Object.entries(why)) console.log(`  ${RULE_WHY[rule] || rule}: ${[...new Set(names)].slice(0, 6).join(', ')}${names.length > 6 ? ` and ${names.length - 6} more` : ''}`);
+  console.log('security packs trip this a lot because they describe attacks on purpose. rwrapper safety shows the exact file and line, and rwrapper trust <skill> lets one in after you read it');
+}
+
 async function syncTree() {
   if (existsSync(join(OUT, 'state.json'))) undo({ out: OUT });
   const { stats } = await build();
@@ -515,6 +531,31 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
     printBudget(budget(SETTINGS, stats.listing.afterTokens), config().contextWindow);
     break;
   }
+  case 'report': {
+    // numbers only, to paste into a github issue: no skill names, paths or prompts
+    need('manifest.json', 'build');
+    const m = JSON.parse(readFileSync(join(OUT, 'manifest.json'), 'utf8'));
+    const rd = (f) => { try { return JSON.parse(readFileSync(join(OUT, f), 'utf8')); } catch { return null; } };
+    const saf = rd('safety.json'), pk = rd('packs.json'), rt = rd('route.json');
+    const misc = rt ? rt.docs.filter((d) => d.h === 'rmisc').length : 0;
+    const lines = [
+      '### rwrapper report', '',
+      `- version ${VERSION}, node ${process.versions.node}, ${process.platform}`,
+      `- ${m.skills} skills, ${m.hubs} hubs, ${misc} in rmisc, applied: ${existsSync(join(OUT, 'state.json')) ? 'yes' : 'no'}`,
+      `- listing ${m.listing.beforeTokens} → ${m.listing.afterTokens} tokens`,
+      `- safety: ${saf ? saf.quarantined.length : '?'} held back, ${saf ? saf.trusted.length : 0} trusted`,
+      `- packs: ${pk?.decision || 'not asked yet'}${pk && Object.keys(pk.installed || {}).length ? ` (${Object.keys(pk.installed).join(', ')})` : ''}`,
+    ];
+    if (existsSync(join(OUT, 'learn-consent'))) {
+      const days = Number(opt('days', 30)) || 30;
+      const r = await learn({ home: HOME, out: OUT, rt: loadRoute(OUT), manifest: m, days, currentMin: config().minScore, minCoverage: config().minCoverage, minDensity: config().minDensity });
+      const pct = (a, b) => (b ? Math.round((100 * a) / b) + '%' : 'n/a');
+      lines.push(`- last ${days} days: ${r.turns} prompts, ${r.withSkill} used a skill, hook named one on ${r.hook.routed} and Claude used it on ${r.hook.followed} (${pct(r.hook.followed, r.hook.routed)}), ${r.hook.missed} skill uses the hook missed`);
+    } else lines.push('- session numbers: run `rwrapper learn` once (it asks first) and this report adds how often the hook was followed');
+    lines.push('', 'paste this into https://github.com/rehancodes-web/rwrapper/issues/new?template=report.yml');
+    console.log(lines.join('\n'));
+    break;
+  }
   case 'learn': {
     need('route.json', 'index');
     // past sessions are private. say exactly what gets read and kept, and go ahead only on a yes
@@ -585,8 +626,11 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
     const sub = positional[0] || 'list';
     const st = P.loadPacks(OUT);
     if (sub === 'list') {
-      for (const p of P.PACKS) console.log(`  ${(st.installed[p.id] ? '✓ ' : '  ') + p.id.padEnd(12)} ${p.repo.padEnd(32)} ${p.license.padEnd(11)} ${p.what}`);
-      console.log(`\n${P.PACKS.length} packs, about ${P.PACK_SKILLS} skills, fetched from each repo with git when you run \`rwrapper pack add [id ...]\``);
+      for (const g of P.GROUPS) {
+        console.log(`\n${g.label} (${g.id}): ${g.n} skills, ${g.mb} MB`);
+        for (const id of g.packs) { const p = P.PACKS.find((x) => x.id === id); console.log(`  ${(st.installed[p.id] ? '✓ ' : '  ') + p.id.padEnd(12)} ${String(p.n).padStart(4)} skills  ${p.repo.padEnd(34)} ${p.license.padEnd(12)} ${p.what}`); }
+      }
+      console.log(`\n${P.PACKS.length} packs, ${P.PACK_SKILLS} skills, about ${P.PACK_MB} MB. fetch with \`rwrapper pack add all\`, a domain (\`pack add code data\`) or single packs (\`pack add excel\`)`);
       if (st.decision === 'no') console.log('you chose to stay with your own skills. pack add still works any time');
       break;
     }
@@ -597,10 +641,9 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
       break;
     }
     if (sub === 'add' || sub === 'remove') {
-      const ids = positional.slice(1);
-      const pick = ids.length ? P.PACKS.filter((p) => ids.includes(p.id)) : P.PACKS;
-      const bad = ids.filter((i) => !P.PACKS.some((p) => p.id === i));
-      if (bad.length) { console.error(`unknown pack: ${bad.join(', ')}. see rwrapper pack list`); process.exit(1); }
+      const { packs: pick, bad } = P.expandPicks(positional.slice(1));
+      if (bad.length) { console.error(`unknown pack or domain: ${bad.join(', ')}. see rwrapper pack list`); process.exit(1); }
+      if (sub === 'add') console.log(`fetching ${pick.length} pack${pick.length === 1 ? '' : 's'}, about ${pick.reduce((s, p) => s + p.n, 0)} skills and ${Math.max(1, Math.round(pick.reduce((s, p) => s + p.mb, 0)))} MB`);
       if (sub === 'add') {
         if (!P.hasGit()) { console.error('pack add needs git on your PATH, nothing was changed'); process.exit(1); }
         let total = 0;
@@ -624,11 +667,20 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
       // graph the new library; if the tree is applied (or --apply), sync it so new skills get sorted too
       if (existsSync(join(OUT, 'state.json')) || flag('apply')) await syncTree();
       else { const { stats } = await build(); printStats(stats); }
+      if (sub === 'add') explainQuarantine(new Set(pick.flatMap((p) => P.loadPacks(OUT).installed[p.id]?.added || [])));
       break;
     }
-    console.error('usage: rwrapper pack [list|add [id ...]|remove [id ...]|no] [--apply]'); process.exit(1);
+    console.error('usage: rwrapper pack [list|add [all|<domain>|<pack> ...]|remove [id ...]|no] [--apply]'); process.exit(1);
   }
   case 'graphify': {
+    if (positional[0] === 'off') {
+      const cf = configPath(OUT); const raw = readJSON(cf); raw.graphify = false; mkdirSync(OUT, { recursive: true }); writeJSON(cf, raw);
+      const { uninstallGraphify } = await import('../lib/graphify.mjs');
+      console.log(uninstallGraphify(OUT) || 'graphify was not installed by rwrapper, so it stays. the session note is off');
+      console.log('graphify is off: no install, no session note. turn it back on with rwrapper graphify on');
+      break;
+    }
+    if (positional[0] === 'on') { const cf = configPath(OUT); const raw = readJSON(cf); delete raw.graphify; mkdirSync(OUT, { recursive: true }); writeJSON(cf, raw); }
     // install graphify if it isn't there and add its Claude skill. the session hook runs this once
     if (resolve(HOME) !== resolve(homedir())) { console.log('skipping graphify: it installs into your real home, not --home'); break; }
     const { installGraphify } = await import('../lib/graphify.mjs');
