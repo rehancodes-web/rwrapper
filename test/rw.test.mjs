@@ -362,7 +362,10 @@ test('hook entry: same answer as the cli, quiet before any build and on a bad in
   const hook = (cmd, input, extra = {}) => execFileSync(process.execPath, [HOOK, cmd], { input, encoding: 'utf8', env: { ...process.env, RWRAPPER_HOME: out, RWRAPPER_USER_HOME: home, RWRAPPER_MIN_SCORE: '5', ...extra } });
   const p = JSON.stringify({ prompt: 'audit the sitemap robots and canonical tags for indexing' });
   assert.equal(hook('route-hook', p), '', 'nothing built yet: quiet');
-  assert.equal(hook('refresh', ''), '', 'nothing built yet: no rebuild');
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, 'firstrun.json'), '{}'); // first run already started elsewhere
+  writeFileSync(join(out, 'graphify-started'), '');
+  assert.equal(hook('refresh', ''), '', 'first run under way: quiet');
   rw(home, 'build');
   const cli = execFileSync(process.execPath, [RW, 'route-hook', '--out', out], { input: p, encoding: 'utf8', env: { ...process.env, RWRAPPER_MIN_SCORE: '5' } });
   assert.ok(cli.length > 0);
@@ -428,7 +431,7 @@ test('hubs follow the library: an unknown field grows its own hub, a tiny built-
   assert.ok(!existsSync(join(demo, '.claude', 'rwrapper', 'hubs', dm.foldedHubs[0], 'SKILL.md')));
 });
 
-test('packs: a small library gets the offer once per session up to 3, and pack no stops it', () => {
+test('packs: every library gets the offer once, and pack no records the answer', () => {
   const home = fixtureHome();
   rw(home, 'build');
   const out = join(home, '.claude', 'rwrapper');
@@ -438,9 +441,8 @@ test('packs: a small library gets the offer once per session up to 3, and pack n
   const first = JSON.parse(run()).hookSpecificOutput.additionalContext;
   assert.match(first, /pack add/);
   assert.match(first, /pack no/);
-  assert.match(first, /Download nothing until they pick 1/);
-  run(); run();
-  assert.equal(run(), '', 'stops after 3 sessions without an answer');
+  assert.match(first, /Download nothing unless they pick "All skills"/);
+  assert.equal(run(), '', 'asked once only, even without an answer');
   rw(home, 'pack', 'no');
   assert.equal(JSON.parse(readFileSync(join(out, 'packs.json'), 'utf8')).decision, 'no');
   assert.match(rw(home, 'pack', 'list'), /ecc\s+affaan-m\/ECC/);
@@ -498,4 +500,44 @@ test('graphify: the session hook sends the note, and "graphify": false turns it 
   assert.match(JSON.parse(run()).hookSpecificOutput.additionalContext, /graphify update \./);
   writeFileSync(join(out, 'config.json'), JSON.stringify({ graphify: false }));
   assert.equal(run(), '');
+});
+
+test('first session after a plugin-only install: builds in the background and asks the one question once', async () => {
+  const home = fixtureHome();
+  const out = join(home, '.claude', 'rwrapper');
+  const HOOK = join(dirname(RW), 'hook.mjs');
+  const env = { ...process.env, RWRAPPER_HOME: out, RWRAPPER_USER_HOME: home };
+  const first = execFileSync(process.execPath, [HOOK, 'refresh'], { input: '{}', encoding: 'utf8', env });
+  const say = JSON.parse(first).hookSpecificOutput.additionalContext;
+  assert.match(say, /rwrapper was just added/);
+  assert.match(say, /"All skills".*pack add --apply/);
+  assert.match(say, /"Just my \d+ skills".*pack no --apply/);
+  assert.ok(existsSync(join(out, 'firstrun.json')));
+  for (let i = 0; i < 100 && !existsSync(join(out, 'manifest.json')); i++) await new Promise((r) => setTimeout(r, 200));
+  assert.ok(existsSync(join(out, 'manifest.json')), 'the background build finished');
+  assert.equal(execFileSync(process.execPath, [HOOK, 'refresh'], { input: '{}', encoding: 'utf8', env }).includes('One question'), false, 'not asked twice in a row');
+  const settings = join(home, '.claude', 'settings.json');
+  rw(home, 'pack', 'no', '--apply', '--settings', settings);
+  assert.ok(Object.keys(JSON.parse(readFileSync(settings, 'utf8')).skillOverrides || {}).length > 0, 'pack no --apply applies the tree');
+  assert.equal(JSON.parse(readFileSync(join(out, 'packs.json'), 'utf8')).decision, 'no');
+});
+
+test('placement: security, data and document skills land in their own hubs, even when they mention cloud tools', () => {
+  const home = fixtureHome();
+  const put = (n, d) => { mkdirSync(join(home, '.claude', 'skills', n), { recursive: true }); writeFileSync(join(home, '.claude', 'skills', n, 'SKILL.md'), `---\nname: ${n}\ndescription: ${d}\n---\n\n${d}\n`); };
+  put('detecting-container-escape-with-falco', 'Detect container escape attacks on Kubernetes nodes with Falco rules and respond to the threat.');
+  put('pentesting-active-directory', 'Pentest Active Directory: kerberoasting, privilege escalation and lateral movement.');
+  put('excel-scenario-manager', 'Build Excel scenario and sensitivity tables for a financial model.');
+  put('postgres-index-tuning', 'Tune slow Postgres SQL queries with indexes and EXPLAIN plans.');
+  put('pdf-form-filler', 'Fill PDF forms and extract fields with pypdf.');
+  put('terraform-modules', 'Write reusable Terraform modules for AWS infrastructure.');
+  rw(home, 'build');
+  const rt = JSON.parse(readFileSync(join(home, '.claude', 'rwrapper', 'route.json'), 'utf8'));
+  const hub = (n) => rt.docs.find((d) => d.n === n)?.h;
+  assert.equal(hub('detecting-container-escape-with-falco'), 'rcyber');
+  assert.equal(hub('pentesting-active-directory'), 'rcyber');
+  assert.equal(hub('excel-scenario-manager'), 'rdata');
+  assert.equal(hub('postgres-index-tuning'), 'rdata');
+  assert.equal(hub('pdf-form-filler'), 'rdocs');
+  assert.equal(hub('terraform-modules'), 'rdevops');
 });

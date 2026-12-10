@@ -32,7 +32,8 @@ switch (process.argv[2]) {
   }
   case 'refresh': {
     const m = join(OUT, 'manifest.json');
-    if (!existsSync(m)) break;
+    await setupGraphify();
+    if (!existsSync(m)) { await firstRun(); break; }
     // what Claude gets told at session start, sent as one block
     const notes = [await offerPacks(m), await graphifyHint()].filter(Boolean);
     if (notes.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: notes.join('\n\n') } }));
@@ -54,13 +55,13 @@ function stale(built, roots) {
 }
 
 // a small library gets one question from Claude: fetch the public packs and graph everything, or
-// stay with what they have. asked in up to 3 sessions until they answer, then never again
+// stay with what they have. asked once, in one session, then never again (pack add still works)
 async function offerPacks(manifestFile) {
   const { readFileSync } = await import('node:fs');
   const { loadPacks, savePacks, offerText } = await import('../lib/packs.mjs');
   const { loadConfig } = await import('../lib/config.mjs');
   const st = loadPacks(OUT);
-  if (st.decision || (st.offered || 0) >= 3) return '';
+  if (st.decision || (st.offered || 0) >= 1) return ''; // asked once, answered or not
   const lim = loadConfig(OUT).smallLibrary;
   const m = JSON.parse(readFileSync(manifestFile, 'utf8'));
   const own = m.skills - (m.install?.length || 0);
@@ -91,4 +92,39 @@ function stdinJSON() {
     process.stdin.setEncoding('utf8').on('data', (d) => { s += d; }).on('end', done).on('error', () => res({}));
     setTimeout(done, 300).unref();
   });
+}
+
+function background(...args) { spawn(process.execPath, [CLI, ...args, '--home', HOME, '--out', OUT], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); }
+
+// the plugin was added with /plugin and nothing is built yet: build the tree in the background now
+// (no settings change) and have Claude ask the user the one question that finishes the setup
+async function firstRun() {
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  const mark = join(OUT, 'firstrun.json');
+  if (existsSync(mark)) return; // already started, the build is on its way
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(mark, JSON.stringify({ at: new Date().toISOString() }));
+  background('firstrun');
+  const { skillRoots } = await import('../lib/scan.mjs');
+  let own = 0;
+  for (const r of skillRoots(HOME)) { try { own += readdirSync(r.dir).length; } catch {} }
+  const { offerText } = await import('../lib/packs.mjs');
+  const launcher = existsSync(join(OUT, 'rw.mjs')) ? join(OUT, 'rw.mjs') : CLI;
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext:
+    '[rwrapper] rwrapper was just added. It is sorting the installed skills into a graph of hubs in the background and setting up graphify (a code graph Claude queries instead of reading whole files).\n'
+    + offerText({ skills: own, hubs: 0, cmd: `node "${launcher.replace(/\\/g, '/')}"`, apply: true }) } }));
+  const { loadPacks, savePacks } = await import('../lib/packs.mjs');
+  const st = loadPacks(OUT); st.offered = (st.offered || 0) + 1; savePacks(OUT, st);
+}
+
+// graphify is installed once, in the background, for anyone who has the plugin. "graphify": false
+// in config.json, or install --no-graphify, opts out
+async function setupGraphify() {
+  if (existsSync(join(OUT, 'graphify.json')) || existsSync(join(OUT, 'graphify-started'))) return;
+  const { loadConfig } = await import('../lib/config.mjs');
+  if (loadConfig(OUT).graphify === false) return;
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(join(OUT, 'graphify-started'), new Date().toISOString());
+  background('graphify');
 }

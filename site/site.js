@@ -113,12 +113,12 @@
 
   /* real `rwrapper route` output on the author's library */
   const DEMO = [
-    { p: 'add schema markup and fix the sitemap so google indexes my pages', hits: [['rseo', 28.18], ['ecc-seo-2', 25.72], ['ads', 9.98]] },
-    { p: 'animate the hero on scroll with gsap', hits: [['rmotion', 27.64], ['svg-character-animation', 13.15], ['gsap-utils', 11.35]] },
-    { p: 'make a pitch deck for investors', hits: [['investor-materials', 21.32], ['bmad-founder-agent-advisor', 17.8], ['pptx', 12.72]] },
-    { p: 'write a cold email sequence for a b2b saas', hits: [['prospecting', 22.22], ['cold-email', 19.96], ['emails', 17.92]] },
-    { p: 'my docker container keeps restarting, write a healthcheck', hits: [['docker-patterns', 16.77], ['ecc-docker-patterns-5', 15.62], ['homelab-pihole-dns', 8.43]] },
-    { p: 'cut my token usage, the context fills up too fast', hits: [['rtokens', 11.31], ['headroom', 10.76], ['token-card', 10.13]] },
+    { p: 'add schema markup and fix the sitemap so google indexes my pages', hits: [['rseo', 31.11], ['ecc-seo-2', 28.64], ['archify', 15.11]] },
+    { p: 'animate the hero on scroll with gsap', hits: [['rmotion', 26.85], ['gsap-utils', 16.91], ['ecc-motion-patterns', 15.19]] },
+    { p: 'make a pitch deck for investors', hits: [['investor-materials', 22.21], ['bmad-founder-agent-advisor', 17.46], ['pptx', 13.94]] },
+    { p: 'write a cold email sequence for a b2b saas', hits: [['cold-email', 23.87], ['prospecting', 22.45], ['emails', 18.74]] },
+    { p: 'my docker container keeps restarting, write a healthcheck', hits: [['docker-patterns', 17.28], ['ecc-docker-patterns-5', 16.46], ['ecc-docker-patterns-3', 15.19]] },
+    { p: 'cut my token usage, the context fills up too fast', hits: [['headroom', 11.07], ['token-card', 10.4], ['ecc-cost-tracking', 10.18]] },
   ];
   window.RW_DEMO = DEMO;
 

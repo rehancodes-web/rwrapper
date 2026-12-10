@@ -2,6 +2,17 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.8.0 · 2026-12-10
+
+- every library gets asked once now, not only ones under 300 skills: "All skills" or "Just my N skills", as a question Claude asks with buttons. nothing gets downloaded unless you pick all skills, and both answers apply the tree
+- 9 more packs, 25 in all and about 2,100 skills: superpowers, wshobson/agents, alirezarezvani/claude-skills, K-Dense scientific skills, supabase, neon, an Excel pack, Anthropic-Cybersecurity-Skills and trailofbits. packs are shallow sparse clones now so the big repos dont pull their whole history, and gstack works again after it moved its skills to the repo root
+- 3 new hubs: `rcyber` (14 subsections from appsec to GRC), `rdata` (SQL, Postgres, DB design, spreadsheets, financial models, analysis, charts, ML, pipelines) and `rdevops`. docs split office into PDF and Word, research got biology and chemistry
+- placement scores whole sections instead of the single best subsection, with a few core words per section, then a nearest-neighbour vote (9 most similar placed skills) for what the keywords miss. on all 25 packs it went from 63% to 88% in the right hub, on my own library 91% to 93% (checked against 128 i sorted by hand). routing top 3 went 91% to 94%, still 0 of 20 false fires
+- grown hubs skip words that are mostly verbs ("analyzing", "detecting") and stop at 4, the big pack library was growing 18 junk hubs like `ranalyz`
+- plugin-only installs set themselves up: the first session builds the graph in the background, installs graphify (skipped with `"graphify": false`) and asks the question
+- hub descriptions start shorter so 14 hubs still fit the 2k listing budget
+- 25 skills from the cyber pack get quarantined by the safety scan, theyre attack tooling docs so the patterns fire. they stay in the / menu, `rwrapper safety` shows why and `rwrapper trust` lets them in
+
 ## 0.7.0 · 2026-12-10
 
 - install now installs graphify too (Apache-2.0, pinned to 0.9.100) with uv, pipx or pip, whichever is there, and runs graphify's own installer for its Claude skill. if you already have it nothing changes. `--no-graphify` skips it

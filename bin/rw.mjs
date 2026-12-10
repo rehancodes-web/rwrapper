@@ -53,7 +53,7 @@ async function build() {
   const scanned = await scanAll(HOME, join(OUT, 'cache.json'), extra);
   const { cached, parsed, skipped = [] } = scanned;
   // rwrapper's own hubs, installed into the skills folder by apply, are not skills to sort
-  const ownHub = (r) => /^r[a-z0-9-]+$/.test(r.name) && /^Hub for .+ - load it before .+Routes to the specialist skill/.test(r.desc || '');
+  const ownHub = (r) => /^r[a-z0-9-]+$/.test(r.name) && /^Hub for .+ load (it )?before .+Routes to /.test(r.desc || '');
   const recs = scanned.recs.filter((r) => !ignored(r.name, cfg.ignore) && !ownHub(r));
   const skillsDir = join(HOME, '.claude', 'skills');
   if (!flag('in-place')) for (const r of recs) if (r.source === 'rwrapper') { r.installFrom = dirname(r.file); r.file = join(skillsDir, r.folder, 'SKILL.md'); }
@@ -92,7 +92,7 @@ async function build() {
   const hubNamesPre = new Set(a.leaves.map((r) => r.section).filter(Boolean)).size || 1; // hubs this library will actually get
   const pinChars = listingChars(recs, (r) => a.pins.includes(r.name) && !r.flags.dmi);
   const target = Math.floor(cfg.contextWindow * fraction * 4 * 0.9);
-  const hubDescChars = Math.max(250, Math.min(1000, Math.floor((target - pinChars) / hubNamesPre) - 20));
+  const hubDescChars = Math.max(160, Math.min(1000, Math.floor((target - pinChars) / hubNamesPre) - 20));
   const learned = existsSync(join(OUT, 'learned.json')) ? JSON.parse(readFileSync(join(OUT, 'learned.json'), 'utf8')).aliases || {} : {};
   const { hubs } = compile(a, { out: OUT, home: HOME, root: ROOT, mergedCounts, learned, hubDescChars });
   const proposal = propose(a, hubs);
@@ -165,6 +165,8 @@ setup
   pack add [id ...]           fetch packs from their GitHub repos with git, then graph everything (all if no id)
   pack remove [id ...]        take out exactly the skill folders a pack added
   pack no                     stay with your own skills, rwrapper stops offering the packs
+    [--apply]                 with pack add or pack no: also apply the tree if it isn't applied yet
+  graphify                    install graphify (the code graph Claude queries) if it's missing
 
 inspect
   doctor                      what the build found, what apply would change, and whether it is applied
@@ -249,6 +251,16 @@ function need(file, what) {
 
 // claude is a .cmd shim on Windows, so it needs a shell there. Node warns when args go to a shell
 // separately (DEP0190), so on Windows the fixed, quote-free args are joined into one command line.
+// rebuild and (re)apply, so the listing matches the library. undo stays exact: undo first, then apply
+async function syncTree() {
+  if (existsSync(join(OUT, 'state.json'))) undo({ out: OUT });
+  const { stats } = await build();
+  const proposal = JSON.parse(readFileSync(join(OUT, 'settings.proposed.json'), 'utf8'));
+  const st2 = apply({ home: HOME, out: OUT, settingsFile: SETTINGS, proposal, hubsSrc: join(OUT, 'hubs'), extraSkills: stats.install.map((x) => ({ n: x.n, from: x.from })) });
+  printStats(stats);
+  console.log(`applied: ${st2.addedOverrides.length} skills moved under ${stats.hubs} hubs. start a new session to see them`);
+}
+
 function claude(args, quiet = false) {
   const stdio = quiet ? 'ignore' : 'inherit';
   const r = process.platform === 'win32'
@@ -351,18 +363,18 @@ switch (cmd) {
     }
     if (cmd === 'install') {
       // graphify is part of the default install: Claude queries a code graph instead of opening files
-      if (flag('no-graphify')) console.log('skipping graphify (--no-graphify)');
+      if (flag('no-graphify')) { console.log('skipping graphify (--no-graphify)'); writeFileSync(join(OUT, 'graphify.json'), JSON.stringify({ declined: true })); }
       else if (resolve(HOME) !== resolve(homedir())) console.log('skipping graphify: it installs into your real home, not --home');
       else { const { installGraphify } = await import('../lib/graphify.mjs'); console.log(installGraphify(OUT, HOME)); }
     }
     if (cmd === 'install') {
-      const { loadPacks } = await import('../lib/packs.mjs');
+      const { loadPacks, PACKS, PACK_SKILLS } = await import('../lib/packs.mjs');
       const m = JSON.parse(readFileSync(join(OUT, 'manifest.json'), 'utf8'));
       const own = m.skills - (m.install?.length || 0);
       const lim = config().smallLibrary;
       if (lim && own < lim && !loadPacks(OUT).decision) {
-        console.log(`\nyou have ${own} skill${own === 1 ? '' : 's'}, so there isn't much for rwrapper to sort yet.`);
-        console.log('it can fetch 16 free, open source skill packs (about 630 skills) from their GitHub repos and graph them with yours:');
+        console.log(`\nyou have ${own} skill${own === 1 ? '' : 's'} of your own.`);
+        console.log(`rwrapper can fetch ${PACKS.length} free, open source skill packs (about ${PACK_SKILLS} skills: coding, databases, cybersecurity, Excel and data, PDF and slides, design, DevOps and more) and graph them with yours:`);
         console.log('  rwrapper pack list      see what is in them first');
         console.log('  rwrapper pack add       fetch all of them (or pack add <id> for single ones)');
         console.log('  rwrapper pack no        keep it to your own skills');
@@ -574,11 +586,16 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
     const st = P.loadPacks(OUT);
     if (sub === 'list') {
       for (const p of P.PACKS) console.log(`  ${(st.installed[p.id] ? '✓ ' : '  ') + p.id.padEnd(12)} ${p.repo.padEnd(32)} ${p.license.padEnd(11)} ${p.what}`);
-      console.log(`\n${P.PACKS.length} packs, about 630 skills, fetched from each repo with git when you run \`rwrapper pack add [id ...]\``);
+      console.log(`\n${P.PACKS.length} packs, about ${P.PACK_SKILLS} skills, fetched from each repo with git when you run \`rwrapper pack add [id ...]\``);
       if (st.decision === 'no') console.log('you chose to stay with your own skills. pack add still works any time');
       break;
     }
-    if (sub === 'no') { st.decision = 'no'; P.savePacks(OUT, st); console.log('ok, staying with your own skills. rwrapper won\'t ask again (pack add still works any time)'); break; }
+    if (sub === 'no') {
+      st.decision = 'no'; P.savePacks(OUT, st);
+      console.log('ok, staying with your own skills. rwrapper won\'t ask again (pack add still works any time)');
+      if (flag('apply') && !existsSync(join(OUT, 'state.json'))) await syncTree();
+      break;
+    }
     if (sub === 'add' || sub === 'remove') {
       const ids = positional.slice(1);
       const pick = ids.length ? P.PACKS.filter((p) => ids.includes(p.id)) : P.PACKS;
@@ -604,18 +621,31 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
         for (const p of pick) total += P.removePack(p.id, { home: HOME, out: OUT }).removed.length;
         console.log(`removed ${total} pack skills (only folders rwrapper added)`);
       }
-      // graph the new library; if the tree is applied, re-sync it so new skills get sorted too
-      if (existsSync(join(OUT, 'state.json'))) {
-        undo({ out: OUT });
-        const { stats } = await build();
-        const proposal = JSON.parse(readFileSync(join(OUT, 'settings.proposed.json'), 'utf8'));
-        const st2 = apply({ home: HOME, out: OUT, settingsFile: SETTINGS, proposal, hubsSrc: join(OUT, 'hubs'), extraSkills: stats.install.map((x) => ({ n: x.n, from: x.from })) });
-        printStats(stats);
-        console.log(`re-applied: ${st2.addedOverrides.length} overrides. start a new session to see the new hubs`);
-      } else { const { stats } = await build(); printStats(stats); }
+      // graph the new library; if the tree is applied (or --apply), sync it so new skills get sorted too
+      if (existsSync(join(OUT, 'state.json')) || flag('apply')) await syncTree();
+      else { const { stats } = await build(); printStats(stats); }
       break;
     }
-    console.error('usage: rwrapper pack [list|add [id ...]|remove [id ...]|no]'); process.exit(1);
+    console.error('usage: rwrapper pack [list|add [id ...]|remove [id ...]|no] [--apply]'); process.exit(1);
+  }
+  case 'graphify': {
+    // install graphify if it isn't there and add its Claude skill. the session hook runs this once
+    if (resolve(HOME) !== resolve(homedir())) { console.log('skipping graphify: it installs into your real home, not --home'); break; }
+    const { installGraphify } = await import('../lib/graphify.mjs');
+    console.log(installGraphify(OUT, HOME));
+    break;
+  }
+  case 'firstrun': {
+    // run in the background by the session-start hook the first time the plugin is there with no
+    // build yet (installed with /plugin, not npx): build the tree, then get graphify. no settings change
+    writeDefaultConfig(OUT);
+    argv.push('--with-website'); // same as install
+    await build();
+    if (config().graphify !== false && resolve(HOME) === resolve(homedir())) {
+      const { installGraphify, loadGraphifyState } = await import('../lib/graphify.mjs');
+      if (!loadGraphifyState(OUT).at) console.log(installGraphify(OUT, HOME));
+    }
+    break;
   }
   case 'help': console.log(HELP); break;
   default: console.error(`rwrapper: unknown command "${cmd}"\n`); console.log(HELP); process.exitCode = 1;
