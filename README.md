@@ -26,7 +26,7 @@ rwrapper sorts every installed skill into a tree and lists one hub skill per sec
 
 plain Node, zero dependencies, and building or routing never calls a model so it costs no tokens
 
-there's a [site](https://rehancodes-web.github.io/rwrapper/) where Pip, the little yellow sorter, sorts a prompt into one of my 11 hubs. the sample prompts there are real `rwrapper route` output from my machine
+there's a [site](https://rehancodes-web.github.io/rwrapper/) where Pip, the little yellow sorter, sorts a prompt into one of my 14 hubs. the sample prompts there are real `rwrapper route` output from my machine
 
 ## get started
 
@@ -78,6 +78,7 @@ no skills of your own to spare? `npm run demo` builds a tree from the 35 made up
 - replayed on 2,282 of my real prompts, the hook would have spoken on 639 of them with the old rule and only 9 of those were followed by the skill it named. long pasted briefs piled up score on a few common words. a density check took that to 141, keeping 5 of the 9
 - `rwrapper lint` found 324 skills over 2,500 tokens and 655 whose description never says when to use them
 - `rwrapper conflicts` found 192 pairs of same-job skills the text dedupe missed, mostly pack copies like `x` and `ecc-x` that drifted apart
+- with all 25 packs on top of my own skills: 3,724 skill folders scanned, 26 held back by the safety scan, 2,787 skills left after dedupe under 15 hubs. the listing goes from about 288k tokens down to about 2.5k. on the same 32 prompts the router gets the right hub on 97% and the right skill in the top 3 on 81%, names alone get 44%, so a bigger library costs some top 3 but the hub almost never misses
 
 ```mermaid
 xychart-beta
@@ -92,7 +93,7 @@ xychart-beta
     title "right skill in the top 3, 32 test prompts (%)"
     x-axis ["names only", "rwrapper router"]
     y-axis "%" 0 --> 100
-    bar [59, 84]
+    bar [59, 94]
 ```
 
 full breakdown and the known misses in [docs/BENCHMARKS.md](docs/BENCHMARKS.md)
@@ -121,27 +122,32 @@ skills that need their frontmatter to work (`context: fork`, `hooks`, `agent`) s
 
 ## the tree
 
-one listed hub per section, the number is how many skills sit under it
+one listed hub per section, the number is how many skills sit under it. this is my machine with all 25 packs added, 2,787 skills after dedupe
 
 ```mermaid
 flowchart LR
-    root(("rwrapper<br/>1,985 skills"))
-    root --> web["rwebsite · 106"]
-    root --> code["rcode · 358"]
-    root --> wf["rworkflow · 173"]
-    root --> ag["ragents · 161"]
-    root --> media["rmedia · 113"]
-    root --> biz["rbusiness · 88"]
-    root --> grow["rgrowth · 75"]
-    root --> tok["rtokens · 59"]
-    root --> docs["rdocs · 47"]
-    root --> res["rresearch · 43"]
-    root --> misc["rmisc · 39"]
+    root(("rwrapper<br/>2,787 skills"))
+    root --> cyber["rcyber · 844"]
+    root --> code["rcode · 491"]
+    root --> ag["ragents · 218"]
+    root --> wf["rworkflow · 202"]
+    root --> web["rwebsite · 185"]
+    root --> data["rdata · 122"]
+    root --> res["rresearch · 118"]
+    root --> media["rmedia · 115"]
+    root --> grow["rgrowth · 101"]
+    root --> biz["rbusiness · 96"]
+    root --> devops["rdevops · 92"]
+    root --> misc["rmisc · 89"]
+    root --> docs["rdocs · 59"]
+    root --> tok["rtokens · 46"]
+    root --> safe["rsafety · 9"]
+    cyber --> appsec["application security · 168"]
+    cyber --> hunt["threat hunting · 156"]
+    code --> git["git and releases · 51"]
+    code --> test["testing · 48"]
     web --> motion["motion"] --> rmotion["rmotion<br/>(merges 19)"]
     web --> seo["SEO"] --> rseo["rseo<br/>(merges 6)"]
-    web --> legal["cookies and legal"] --> rlegal["rlegal"]
-    code --> devops["deploy and CI"] --> docker["docker-patterns"]
-    tok --> ctx["context"] --> compact["strategic-compact"]
 ```
 
 `rwrapper tree` prints yours, `rwrapper tree web` lists one section down to the skills

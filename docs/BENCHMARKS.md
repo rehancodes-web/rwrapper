@@ -1,6 +1,6 @@
 # benchmarks
 
-all numbers from my own machine (Windows 11, node 22), 8 Dec 2026, with the website branch on. rerun them with `rwrapper eval` and `rwrapper build`
+the tables below are from my own machine (Windows 11, node 22), 8 Dec 2026, rwrapper 0.4, with the website branch on. newer numbers are in the routing table and in "with all 25 packs" further down. rerun them with `rwrapper eval` and `rwrapper build`
 
 ## library
 
@@ -32,9 +32,29 @@ the listing budget is about 1% of the context window, so before rwrapper nearly 
 | | top 1 | top 3 | right hub |
 |---|---|---|---|
 | names only (what the cut listing leaves) | 50% | 59% | |
-| rwrapper router | 78% | 84% | 91% |
+| rwrapper router, 0.4 | 78% | 84% | 91% |
+| rwrapper router, 0.8 to 0.11 | 81% | 94% | 97% |
+| rwrapper router, 0.11.1 with all 25 packs (2,787 skills) | 66% | 81% | 97% |
+| names only, with all 25 packs | 38% | 44% | |
 
 20 chatty and meta prompts in `test/negatives.json` ("thanks", "push it", "ok continue"): the hook fired on 0 of them. it stays quiet on 4 of the 32 real prompts too, because their best score is under 13
+
+## with all 25 packs
+
+10 Dec 2026, rwrapper 0.11.1, my own skills plus every pack from `rwrapper pack add all`
+
+| | |
+|---|---|
+| skill folders scanned | 3,724 |
+| held back by the safety scan | 26, mostly security packs that describe attacks on purpose |
+| skills under the hubs | 3,661 |
+| after dedupe | 2,787 |
+| hubs | 15 |
+| every name + description | ~288.3k tokens |
+| after apply | ~2.5k tokens |
+| biggest hubs | rcyber 844, rcode 491, ragents 218, rworkflow 202, rwebsite 185 |
+
+the hook still fires on 0 of the 20 chatty prompts. top 3 drops from 94% to 81% because the 32 prompts now have far more near matches to beat, the right hub stays at 97%
 
 ## real sessions (rwrapper learn)
 

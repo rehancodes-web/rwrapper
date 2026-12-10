@@ -22,7 +22,7 @@ npx @rehancodes-web/rwrapper install
 
 ## Resultados na máquina do autor
 
-1.985 skills: a lista vai de ~122k para ~2,9k tokens. O roteador acerta no top 3 em 84% (só nomes: 59%). 0 disparos em 20 prompts de conversa.
+1.985 skills: a lista vai de ~122k para ~1,8k tokens. O roteador acerta no top 3 em 94% (só nomes: 59%). 0 disparos em 20 prompts de conversa.
 
 ## Comandos
 

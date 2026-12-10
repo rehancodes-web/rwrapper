@@ -22,7 +22,7 @@ npx @rehancodes-web/rwrapper install
 
 ## Resultados en la máquina del autor
 
-1.985 skills: la lista pasa de ~122k a ~2,9k tokens. El router acierta en el top 3 el 84% (solo nombres: 59%). 0 activaciones en 20 prompts de charla.
+1.985 skills: la lista pasa de ~122k a ~1,8k tokens. El router acierta en el top 3 el 94% (solo nombres: 59%). 0 activaciones en 20 prompts de charla.
 
 ## Comandos
 

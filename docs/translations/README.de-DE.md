@@ -22,7 +22,7 @@ npx @rehancodes-web/rwrapper install
 
 ## Ergebnisse auf dem Rechner des Autors
 
-1.985 Skills: die Liste schrumpft von ~122k auf ~2,9k Tokens. Der Router trifft in den Top 3 zu 84 % (nur Namen: 59 %). 0 Fehlauslösungen bei 20 Smalltalk-Prompts.
+1.985 Skills: die Liste schrumpft von ~122k auf ~1,8k Tokens. Der Router trifft in den Top 3 zu 94 % (nur Namen: 59 %). 0 Fehlauslösungen bei 20 Smalltalk-Prompts.
 
 ## Befehle
 
