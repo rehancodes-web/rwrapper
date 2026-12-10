@@ -174,8 +174,8 @@
     for (const [x, y, z, a, d] of pts) {
       const depth = 0.45 + 0.55 * (1 - (z + 1) / 2);
       ctx.globalAlpha = a * depth;
-      ctx.fillStyle = d.real && d.real === lit ? '#ff4fa0' : '#4b4d8a';
-      const r = d.real && d.real === lit ? 4 : 1.9;
+      ctx.fillStyle = d.real && d.real === lit ? '#ff7a45' : '#7d93d6';
+      const r = d.real && d.real === lit ? 4 : 2.2;
       ctx.fillRect(x - r / 2, y - r / 2, r, r);
     }
     ctx.globalAlpha = 1;
@@ -192,7 +192,7 @@
   }
   function drawEdges(alpha) {
     const pr = project(root.p);
-    ctx.fillStyle = '#9fa3e6';
+    ctx.fillStyle = '#4b6bc4';
     for (const h of hubs) {
       const ph = project(h.p);
       ctx.globalAlpha = 0.7 * alpha; dotted(pr, ph, 4);
@@ -203,15 +203,15 @@
   function drawStructure(alpha) {
     const pr = project(root.p);
     ctx.globalAlpha = alpha;
-    for (const s of subs) { const q = project(s.p); ctx.fillStyle = '#8a8fff'; ctx.fillRect(q[0] - 1.6, q[1] - 1.6, 3.2, 3.2); }
-    ctx.font = '700 12px "Mona Sans", system-ui, sans-serif'; ctx.textBaseline = 'middle';
+    for (const s of subs) { const q = project(s.p); ctx.fillStyle = '#38d6ff'; ctx.fillRect(q[0] - 1.6, q[1] - 1.6, 3.2, 3.2); }
+    ctx.font = '700 12px "Geist", system-ui, sans-serif'; ctx.textBaseline = 'middle';
     for (const h of hubs) {
       const q = project(h.p);
-      ctx.fillStyle = '#3d4bff'; ctx.beginPath(); ctx.arc(q[0], q[1], 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5b8cff'; ctx.beginPath(); ctx.arc(q[0], q[1], 4.5, 0, Math.PI * 2); ctx.fill();
       const lit = route && step === 3 && hubs[route.leaf.hub] === h;
-      ctx.fillStyle = lit ? '#c2186f' : '#2f37d6'; ctx.fillText(h.name, q[0] + 8, q[1]);
+      ctx.fillStyle = lit ? '#ff9b6e' : '#cfdcff'; ctx.fillText(h.name, q[0] + 8, q[1]);
     }
-    ctx.fillStyle = '#ff4fa0'; ctx.beginPath(); ctx.arc(pr[0], pr[1], 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff7a45'; ctx.beginPath(); ctx.arc(pr[0], pr[1], 7, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
   }
   function drawRoute(now) {
@@ -219,7 +219,7 @@
     const leaf = route.leaf, hub = hubs[leaf.hub], sub = subs[leaf.sub];
     const path = [project(root.p), project(hub.p), project(sub.p), project(leaf.tree)];
     const prog = reduce ? 3 : Math.min(3, ((now - routeT) / 900) * 3);
-    ctx.strokeStyle = '#ff4fa0'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.strokeStyle = '#ff7a45'; ctx.lineWidth = 2; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(path[0][0], path[0][1]);
     for (let i = 1; i <= 3; i++) {
       const f = Math.max(0, Math.min(1, prog - (i - 1)));
@@ -229,12 +229,12 @@
     ctx.stroke();
     if (prog >= 3) {
       const q = path[3];
-      ctx.fillStyle = '#ff4fa0'; ctx.beginPath(); ctx.arc(q[0], q[1], 5, 0, Math.PI * 2); ctx.fill();
-      ctx.font = '500 12px "JetBrains Mono", ui-monospace, monospace'; ctx.fillStyle = '#1b1a5e';
+      ctx.fillStyle = '#ff7a45'; ctx.beginPath(); ctx.arc(q[0], q[1], 5, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '500 12px "Geist Mono", ui-monospace, monospace'; ctx.fillStyle = '#ffe3d6';
       const label = leaf.name, w = ctx.measureText(label).width;
       const x = Math.min(W - w - 14, q[0] + 10), y = q[1] - 14;
-      ctx.fillStyle = 'rgba(241,242,255,.92)'; ctx.fillRect(x - 5, y - 10, w + 10, 20);
-      ctx.fillStyle = '#1b1a5e'; ctx.fillText(label, x, y);
+      ctx.fillStyle = 'rgba(10,13,20,.92)'; ctx.fillRect(x - 5, y - 10, w + 10, 20);
+      ctx.fillStyle = '#ffe3d6'; ctx.fillText(label, x, y);
     }
   }
 

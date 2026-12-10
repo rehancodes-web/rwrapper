@@ -74,3 +74,11 @@ the owner said the plain look read as generated and asked for something playful,
 - Pip shows up three more times: squashed under the full listing and fine again on the 11 hubs, waving at the install section, and in the footer
 - palette: periwinkle paper #f1f2ff, indigo ink #1b1a5e, ultramarine #3d4bff, sunflower #ffd23f, bubblegum #ff86c1. type: Bricolage Grotesque, condensed and heavy for headings
 - reduced motion: Pip stays still, the slip and stamp appear without moving
+
+## revision, 10 dec 2026: dark technical
+- Pip and the sorting office are gone. the hero is now a live route: a real prompt types in, the hook lights the hub, then the branch, then the top 3 skills with their real scores, wired together with animated SVG lines
+- palette: near-black #06080d with blue #5b8cff, cyan #38d6ff for routing, orange #ff7a45 for the picked skill, green #3ddc97 for done. faint grid behind the hero
+- type: Geist for text and headings, Geist Mono for commands, scores and labels
+- new sections: why it matters (three pains with real numbers) and what happens when you install (six-step timeline next to what the next session looks like)
+- the 3D graph keeps its data and steps, recoloured for the dark background
+- reduced motion: the route shows its end state without typing or moving wires

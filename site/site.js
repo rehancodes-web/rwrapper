@@ -153,12 +153,12 @@
   const STEPS = [
     ['rdiscovery', 'brief written from the repo, nothing left to ask'],
     ['rbrand', 'positioning, voice from the README, story order'],
-    ['rantislop', 'real names instead of particles, light hero, no cream'],
-    ['rdesignsystem + rtypography', '10 tokens checked for AA, Mona Sans, scale 1.333'],
+    ['rantislop', 'dark technical theme, live route diagram instead of a mascot'],
+    ['rdesignsystem + rtypography', 'dark tokens checked for AA, Geist and Geist Mono'],
     ['rcopy', 'only real numbers, no testimonials since none exist'],
     ['rfrontend', 'plain HTML, CSS and JS for one page'],
-    ['rimagery', 'the real tree as live HTML, no stock images'],
-    ['rmotion', 'one 2.3s hero moment, end state under reduced motion'],
+    ['rimagery', 'the real graph as live HTML and canvas, no stock images'],
+    ['rmotion', 'one live routing moment, static under reduced motion'],
     ['raccessibility', 'skip link, tabs pattern, AA contrast'],
     ['rperformance', 'no framework, one data file, no layout shift'],
     ['rseo + rmetadata', 'canonical, JSON-LD, social card rendered from HTML'],
@@ -176,6 +176,69 @@
     const c = document.createElement('code'); c.textContent = skill;
     const s = document.createElement('span'); s.textContent = did;
     li.append(c, s); ol.append(li);
+  }
+
+  /* ---------- hero: live route through hub, branch, skill ---------- */
+  const router = $('#router');
+  if (router) {
+    const SVGNS = 'http://www.w3.org/2000/svg';
+    const rText = $('#r-text'), rHubs = $('#r-hubs'), rBr = $('#r-branches'), rSk = $('#r-skills'), rOut = $('#r-out'), cols = $('#r-cols'), wires = $('#r-wires');
+    wires.innerHTML = '<defs><linearGradient id="wire" x1="0" x2="1"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#38d6ff"/></linearGradient></defs>';
+    const hubLis = RW.hubs.map((h) => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = h.name; li.append(b); rHubs.append(li); return li; });
+    let n = 0, timer = null, live = false, cur = null;
+    const short = (s) => (s.length > 22 ? s.slice(0, 21) + '…' : s);
+
+    function wire(a, b, cls) {
+      const c = cols.getBoundingClientRect(), A = a.getBoundingClientRect(), B = b ? b.getBoundingClientRect() : null;
+      const x1 = b ? A.right - c.left : A.left - c.left - 6, y1 = b ? A.top + A.height / 2 - c.top : -14;
+      const T = b || a, R = T.getBoundingClientRect();
+      const x2 = R.left - c.left, y2 = R.top + R.height / 2 - c.top;
+      const p = document.createElementNS(SVGNS, 'path');
+      const mx = (x1 + x2) / 2;
+      p.setAttribute('d', b ? `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}` : `M${x1} ${y1} L${x1} ${y2 - 8} Q${x1} ${y2} ${x2} ${y2}`);
+      if (cls) p.setAttribute('class', cls);
+      wires.append(p);
+    }
+    function drawWires() {
+      wires.querySelectorAll('path').forEach((p) => p.remove());
+      if (!cur || getComputedStyle(wires).display === 'none') return;
+      const hub = rHubs.querySelector('.lit'), br = rBr.querySelector('.lit'), sk = [...rSk.children];
+      if (hub && cur.stage >= 1) wire(hub, null, 'flow');
+      if (hub && br && cur.stage >= 2) wire(hub, br, 'flow');
+      if (br && cur.stage >= 3) sk.forEach((s, i) => wire(br, s, i === 0 ? 'flow' : ''));
+    }
+    function show(i) {
+      const d = DEMO[i], [hi, si] = where.get(d.hits[0][0]) || [0, 0], hub = RW.hubs[hi];
+      cur = { stage: 0 };
+      hubLis.forEach((li) => li.classList.remove('lit'));
+      rBr.textContent = ''; rSk.textContent = ''; rOut.textContent = '';
+      const picks = [si, ...hub.subs.map((_, k) => k).filter((k) => k !== si)].slice(0, 5).sort((a, b) => a - b);
+      const brLis = picks.map((k) => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = short(hub.subs[k][0]); const c = document.createElement('i'); c.textContent = hub.subs[k][1].length; li.append(b, c); li.dataset.k = k; rBr.append(li); return li; });
+      const skLis = d.hits.map(([name, s], k) => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = name; const c = document.createElement('i'); c.textContent = s.toFixed(1); li.append(b, c); li.style.opacity = '0'; rSk.append(li); return li; });
+      drawWires();
+      const steps = [
+        () => { hubLis[hi].classList.add('lit'); cur.stage = 1; },
+        () => { brLis.find((li) => +li.dataset.k === si).classList.add('lit'); cur.stage = 2; },
+        () => { skLis.forEach((li, k) => { li.style.opacity = '1'; if (k === 0) li.classList.add('top'); }); cur.stage = 3; },
+        () => { rOut.innerHTML = ''; const h = document.createElement('span'); h.className = 'hk'; h.textContent = '[rwrapper] '; const b = document.createElement('b'); b.textContent = d.hits[0][0]; rOut.append(h, 'Likely skill: ', b, ` (hub ${hub.name}). Close second: ${d.hits[1][0]}`); },
+      ];
+      const typeAll = reduce;
+      let t = 0;
+      rText.textContent = typeAll ? d.p : '';
+      const run = () => { steps.forEach((f, k) => setTimeout(() => { if (cur && cur.id === i) { f(); drawWires(); } }, 380 + k * 520)); };
+      cur.id = i;
+      if (typeAll) return run();
+      const tick = () => { if (cur.id !== i) return; t++; rText.textContent = d.p.slice(0, t); if (t < d.p.length) setTimeout(tick, 24 + Math.random() * 28); else run(); };
+      tick();
+    }
+    function loop() { show(n); n = (n + 1) % DEMO.length; timer = setTimeout(loop, 6400); }
+    new IntersectionObserver((es) => {
+      const v = es[0].isIntersecting;
+      if (v && !live) { live = true; loop(); }
+      if (!v && live) { live = false; clearTimeout(timer); }
+    }, { threshold: 0.25 }).observe(router);
+    addEventListener('resize', () => drawWires(), { passive: true });
+    if (document.fonts) document.fonts.ready.then(drawWires);
   }
 
   /* ---------- copy buttons ---------- */
