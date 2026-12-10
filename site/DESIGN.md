@@ -90,3 +90,10 @@ the owner said the plain look read as generated and asked for something playful,
 - the one moment is the hero build output printing line by line and the listing meter shrinking from ~122k to ~1.8k. everything else is still until you use it
 - the 3D graph (graph.js) is gone. the tree is now a real expandable outline with grep, and routing takes typed prompts with an in-browser guess marked as one
 - reduced motion: all output shows at once
+
+## revision, 10 dec 2026: sell it
+- the owner said the terminal page was boring, with no picture of what happens, and asked for a page that markets the product
+- hero is now a canvas stage built from the real library: 1,869 skill dots packed into the listing budget with everything past the cut line in red, then they fly into 14 hub clusters around an orange root, then real sample prompts fire a beam from the root to a hub and to the skill, with its real score. phase chips and a token meter (122,000 → 1,800) say what's happening. it has a pause button and stops when offscreen; under reduced motion it shows the routed state
+- headline: "Claude has 1,974 skills. It can't see most of them." in Archivo at 900 and wide. JetBrains Mono only for commands, names and numbers
+- new sections: four big numbers, a before and after of what Claude reads at session start (a scrolling wall of real names with cut descriptions next to the 14 hubs), a route pipeline that lights prompt → hook → hub → branch → skill, and six features each led by a real number
+- palette: ground #0b0c10, orange #ff7a45 for the root and the main action, blue for hubs, violet for skills, red for cut, green for after, 14 hub colors in the stage
