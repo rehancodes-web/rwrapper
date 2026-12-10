@@ -82,3 +82,11 @@ the owner said the plain look read as generated and asked for something playful,
 - new sections: why it matters (three pains with real numbers) and what happens when you install (six-step timeline next to what the next session looks like)
 - the 3D graph keeps its data and steps, recoloured for the dark background
 - reduced motion: the route shows its end state without typing or moving wires
+
+## revision, 10 dec 2026: terminal session
+- the whole page is one terminal session. each section is a real rwrapper command (`build`, `why`, `route`, `tree`, `install`, `eval`, `--help`, `flow start web`) with its output underneath
+- tokens are the ANSI roles, not one accent: red for before and cut, green for after and done, yellow for numbers and the guess tag, blue for hubs, magenta for skill names, cyan for commands and links, orange for the root and the caret. ground #121419, text #e7e9ee, dim #9ba3b4 at 7:1
+- type: JetBrains Mono for everything, since the medium is a terminal. 800 for headings
+- the one moment is the hero build output printing line by line and the listing meter shrinking from ~122k to ~1.8k. everything else is still until you use it
+- the 3D graph (graph.js) is gone. the tree is now a real expandable outline with grep, and routing takes typed prompts with an in-browser guess marked as one
+- reduced motion: all output shows at once

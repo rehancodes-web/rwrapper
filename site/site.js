@@ -1,117 +1,56 @@
 /* rwrapper site. data.js (window.RW) is the author's real tree from ~/.claude/rwrapper/graph.json */
 (() => {
-  const RW = window.RW;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const $ = (s, el = document) => el.querySelector(s);
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const fmt = (n) => n.toLocaleString('en-US');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const RW = window.RW || { hubs: [] };
+  const size = (h) => h.subs.reduce((n, s) => n + s[1].length, 0);
 
-  /* header rule once the page scrolls */
-  const top = $('.top');
-  addEventListener('scroll', () => top.classList.toggle('scrolled', scrollY > 8), { passive: true });
-
-  /* ---------- the listing: every public name as one wall, or the 11 hubs ---------- */
-  const wall = $('#wall');
-  if (wall) {
-    $('#wall-all').textContent = RW.all.map((x) => x[0]).join('  ');
-    const hubsEl = $('#wall-hubs');
-    RW.hubs.forEach((h) => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = h.name; li.append(b, ' ' + h.what); hubsEl.append(li); });
-    document.querySelectorAll('.switch button').forEach((btn) => btn.addEventListener('click', () => {
-      wall.dataset.view = btn.dataset.view;
-      document.querySelectorAll('.switch button').forEach((x) => x.setAttribute('aria-pressed', String(x === btn)));
-    }));
-  }
-
-
-  /* ---------- bars grow once when seen ---------- */
-  const grow = new IntersectionObserver((es) => {
-    for (const e of es) if (e.isIntersecting) {
-      e.target.querySelectorAll('[data-w]').forEach((i) => { i.style.width = i.dataset.w + '%'; });
-      grow.unobserve(e.target);
-    }
-  }, { threshold: 0.35 });
-  document.querySelectorAll('[data-grow]').forEach((el) => grow.observe(el));
-
-  /* ---------- tree explorer ---------- */
-  const where = new Map(); // skill -> [hub index, sub index]
-  RW.hubs.forEach((h, hi) => h.subs.forEach((s, si) => s[1].forEach((n) => where.set(n, [hi, si]))));
-  const hubsEl = $('#hubs'), panel = $('#panel');
-  const open = new Set(); // "hub:sub" expanded
-  let current = 0, hits = new Map();
-
-  RW.hubs.forEach((h, i) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.setAttribute('role', 'tab'); b.id = 'hub-' + i;
-    b.setAttribute('aria-controls', 'panel');
-    const count = h.subs.reduce((n, s) => n + s[1].length, 0);
-    b.innerHTML = '<span class="nm"><span class="dot" aria-hidden="true"></span></span><span class="ct"></span>';
-    b.querySelector('.nm').append(h.name);
-    b.querySelector('.ct').textContent = fmt(count);
-    b.addEventListener('click', () => select(i));
-    hubsEl.append(b);
-  });
-  const tabs = [...hubsEl.children];
-  hubsEl.addEventListener('keydown', (e) => {
-    const k = e.key, i = tabs.indexOf(document.activeElement);
-    if (i < 0) return;
-    let n = null;
-    if (k === 'ArrowDown' || k === 'ArrowRight') n = (i + 1) % tabs.length;
-    if (k === 'ArrowUp' || k === 'ArrowLeft') n = (i - 1 + tabs.length) % tabs.length;
-    if (k === 'Home') n = 0;
-    if (k === 'End') n = tabs.length - 1;
-    if (n !== null) { e.preventDefault(); select(n); tabs[n].focus(); }
-  });
-
-  function select(i) {
-    current = i;
-    tabs.forEach((t, j) => { t.setAttribute('aria-selected', String(j === i)); t.tabIndex = j === i ? 0 : -1; });
-    panel.setAttribute('aria-labelledby', 'hub-' + i);
-    render();
-    panel.scrollTop = 0;
-  }
-
-  function render() {
-    const h = RW.hubs[current];
-    panel.textContent = '';
-    const h3 = document.createElement('h3'); h3.textContent = h.name;
-    const what = document.createElement('p'); what.className = 'what'; what.textContent = h.what;
-    const subs = document.createElement('div'); subs.className = 'subs';
-    const order = h.subs.map((s, si) => si).sort((a, b) => hasHit(h.subs[b][1]) - hasHit(h.subs[a][1]));
-    order.forEach((si) => {
-      const [label, list] = h.subs[si];
-      const key = current + ':' + si, full = open.has(key);
-      const row = document.createElement('div'); row.className = 'sub';
-      const head = document.createElement('div'); head.className = 'sub-h';
-      const l = document.createElement('span'); l.textContent = label;
-      const c = document.createElement('span'); c.className = 'ct'; c.textContent = fmt(list.length);
-      head.append(l, c);
-      const chips = document.createElement('div'); chips.className = 'chips';
-      // hits first so a routed skill is always on screen
-      const ordered = [...list].sort((a, b) => (hits.has(b) ? hits.get(b).s : -1) - (hits.has(a) ? hits.get(a).s : -1));
-      const shown = full ? ordered : ordered.slice(0, 8);
-      for (const n of shown) {
-        const chip = document.createElement('span'); chip.className = 'chip';
-        chip.textContent = n;
-        if (hits.has(n)) {
-          chip.classList.add('hit'); if (hits.get(n).first) chip.classList.add('first');
-          const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = hits.get(n).s.toFixed(1);
-          chip.append(sc);
-        }
-        chips.append(chip);
-      }
-      if (list.length > 8) {
-        const more = document.createElement('button'); more.type = 'button'; more.className = 'more'; more.dataset.sub = si;
-        more.setAttribute('aria-expanded', String(full));
-        more.textContent = full ? 'show fewer' : '+' + fmt(list.length - 8) + ' more';
-        more.addEventListener('click', () => { full ? open.delete(key) : open.add(key); render(); panel.querySelector('[data-sub="' + si + '"]')?.focus(); });
-        chips.append(more);
-      }
-      row.append(head, chips); subs.append(row);
+  /* ---------- copy buttons ---------- */
+  document.querySelectorAll('[data-copy]').forEach((b) => {
+    const tag = b.querySelector('[data-label]');
+    b.addEventListener('click', async () => {
+      let ok = true;
+      try { await navigator.clipboard.writeText(b.dataset.copy); } catch { ok = false; }
+      tag.textContent = ok ? 'copied' : 'select it';
+      b.classList.toggle('done', ok);
+      setTimeout(() => { tag.textContent = 'copy'; b.classList.remove('done'); }, 1800);
     });
-    panel.append(h3, what, subs);
-  }
-  function hasHit(list) { return list.some((n) => hits.has(n)) ? 1 : 0; }
+  });
 
-  /* real `rwrapper route` output on the author's library */
+  /* ---------- bar widths (CSP blocks inline styles, so they are set here) ---------- */
+  document.querySelectorAll('[data-w]').forEach((b) => b.style.setProperty('--w', b.dataset.w));
+
+  /* ---------- hero: the 14 hubs, then print the output line by line ---------- */
+  const row = $('#boot-hubs');
+  [...RW.hubs].sort((a, b) => size(b) - size(a)).forEach((h) => {
+    const li = el('li', null, h.name + ' ');
+    li.append(el('span', null, fmt(size(h))));
+    row.append(li);
+  });
+  const boot = $('#boot');
+  if (!still) {
+    const lines = [...boot.querySelectorAll('.ln')];
+    const after = boot.querySelector('.m-after');
+    boot.classList.add('boot');
+    lines[0].classList.add('shown');
+    let i = 1;
+    const next = () => {
+      if (i >= lines.length) return;
+      const ln = lines[i++];
+      ln.classList.add('shown');
+      if (ln.classList.contains('meter')) {
+        after.style.width = '100%';
+        requestAnimationFrame(() => after.animate([{ width: '100%' }, { width: '1.5%' }], { duration: 900, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards' }).finished.then(() => { after.style.width = ''; }));
+        setTimeout(next, 950);
+      } else setTimeout(next, i === 2 ? 520 : 260);
+    };
+    setTimeout(next, 420);
+  }
+
+  /* ---------- route ---------- */
   const DEMO = [
     { p: 'add schema markup and fix the sitemap so google indexes my pages', hits: [['rseo', 31.37], ['ecc-seo-2', 28.88], ['archify', 15.25]] },
     { p: 'animate the hero on scroll with gsap', hits: [['rmotion', 26.62], ['gsap-utils', 16.76], ['ecc-motion-patterns', 15.05]] },
@@ -120,132 +59,153 @@
     { p: 'my docker container keeps restarting, write a healthcheck', hits: [['docker-patterns', 17.28], ['ecc-docker-patterns-5', 16.46], ['ecc-docker-patterns-3', 15.19]] },
     { p: 'cut my token usage, the context fills up too fast', hits: [['headroom', 11.14], ['token-card', 10.53], ['ecc-cost-tracking', 10.3]] },
   ];
-  window.RW_DEMO = DEMO;
+  const where = new Map(); // skill -> [hub, section]
+  RW.hubs.forEach((h, hi) => h.subs.forEach((s, si) => s[1].forEach((n) => where.set(n, [hi, si]))));
+  (RW.dups || []).forEach(([n, to]) => { if (!where.has(n) && where.has(to)) where.set(n, where.get(to)); });
+  const hubOf = (skill) => { const w = where.get(skill); return w ? RW.hubs[w[0]] : null; };
+  const secOf = (skill) => { const w = where.get(skill); return w ? RW.hubs[w[0]].subs[w[1]][0] : null; };
 
-  const promptsEl = $('#prompts'), hook = $('#hook');
+  const out = $('#route-out'), echo = $('#route-echo'), promptsEl = $('#prompts');
+  let timer = 0;
+  function show(prompt, hits, guessed) {
+    clearTimeout(timer);
+    echo.textContent = prompt.length > 48 ? prompt.slice(0, 46) + '…' : prompt;
+    out.textContent = '';
+    const top = hits[0] && hits[0][0], hub = top && hubOf(top);
+    const lines = [];
+    const l1 = el('p', 'ln'); l1.append(el('span', 'c-dim', 'hub      '), el('b', 'c-blue', hub ? hub.name : 'none'), el('span', 'c-dim', hub ? '  · ' + hub.what : ''));
+    lines.push(l1);
+    const l2 = el('p', 'ln'); l2.append(el('span', 'c-dim', 'branch   '), el('span', null, (top && secOf(top)) || '—'));
+    lines.push(l2);
+    const l3 = el('p', 'ln'); l3.append(el('span', 'c-dim', 'top 3'));
+    if (guessed) { l3.append(' '); l3.append(el('span', 'guess', 'guess')); }
+    lines.push(l3);
+    hits.forEach(([n, s], k) => {
+      const p = el('p', 'ln pick');
+      p.append(el('span', k ? 'c-dim' : 'c-green', k ? ' ' + (k + 1) : '❯'), el('span', k ? 'c-magenta' : 'c-magenta', n), el('span', 'sc', guessed ? '' : s.toFixed(2)));
+      lines.push(p);
+    });
+    if (top) {
+      const h = el('p', 'ln hook');
+      h.append('[rwrapper] Likely skill for this task: ', el('b', 'c-fg', top), ` (hub ${hub ? hub.name : '?'}). Read its SKILL.md and follow it if it fits.`);
+      lines.push(h);
+    } else lines.push(el('p', 'ln c-dim', 'no confident match, so the hook stays quiet and adds 0 tokens'));
+    if (still) { out.append(...lines); return; }
+    let i = 0;
+    const step = () => { out.append(lines[i++]); if (i < lines.length) timer = setTimeout(step, 110); };
+    step();
+  }
   DEMO.forEach((d, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = d.p;
-    b.setAttribute('aria-pressed', 'false');
-    b.addEventListener('click', () => route(i));
+    const b = el('button', null, d.p);
+    b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      [...promptsEl.children].forEach((x, j) => x.setAttribute('aria-pressed', String(i === j)));
+      show(d.p, d.hits, false);
+    });
     promptsEl.append(b);
   });
-  function route(i) {
-    const d = DEMO[i];
-    [...promptsEl.children].forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
-    hits = new Map(d.hits.map(([n, s], k) => [n, { s, first: k === 0 }]));
-    const [hi, si] = where.get(d.hits[0][0]) || [0, 0];
-    open.clear(); open.add(hi + ':' + si);
-    const hubName = RW.hubs[hi].name;
-    hook.innerHTML = '';
-    hook.append('[rwrapper] Likely skill for this task: ');
-    const b1 = document.createElement('b'); b1.textContent = d.hits[0][0]; hook.append(b1);
-    hook.append(` (hub ${hubName}). Read its SKILL.md and follow it if it fits. Close second: ${d.hits[1][0]}`);
-    select(hi);
-  }
 
-  let started = false;
+  /* a rough in-browser guess: prompt words against skill and section names. the real router is BM25F on full descriptions */
+  const STOP = new Set('a an the and or for to of in on my me i it is with this that so be can how do does make want need please some from your our we'.split(' '));
+  const stem = (w) => w.replace(/(ing|ed|es|s)$/, '');
+  const words = (t) => t.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP.has(w)).map(stem);
+  const index = [];
+  RW.hubs.forEach((h) => h.subs.forEach((s) => s[1].forEach((n) => index.push([n, new Set([...words(n.replace(/-/g, ' ')), ...words(s[0])]), new Set(words(h.what))]))));
+  function guess(prompt) {
+    const q = words(prompt);
+    if (!q.length) return [];
+    return index.map(([n, own, hw]) => {
+      let sc = 0;
+      for (const w of q) { if (own.has(w)) sc += 2; else if (hw.has(w)) sc += .5; }
+      return [n, sc - n.length / 200];
+    }).filter((x) => x[1] >= 2).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  }
+  $('#ask').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('#ask-in').value.trim();
+    if (!v) return;
+    [...promptsEl.children].forEach((x) => x.setAttribute('aria-pressed', 'false'));
+    show(v, guess(v), true);
+  });
+
+  let routed = false;
   new IntersectionObserver((es, o) => {
-    if (es[0].isIntersecting && !started) { started = true; route(0); o.disconnect(); }
-  }, { threshold: 0.2 }).observe($('#tree'));
-  select(0);
+    if (es[0].isIntersecting && !routed) { routed = true; promptsEl.children[0].click(); o.disconnect(); }
+  }, { threshold: 0.3 }).observe($('#route'));
 
-  /* ---------- how this page was built: the route the rwebsite hub gave ---------- */
-  const STEPS = [
-    ['rdiscovery', 'brief written from the repo, nothing left to ask'],
-    ['rbrand', 'positioning, voice from the README, story order'],
-    ['rantislop', 'dark technical theme, live route diagram instead of a mascot'],
-    ['rdesignsystem + rtypography', 'dark tokens checked for AA, Geist and Geist Mono'],
-    ['rcopy', 'only real numbers, no testimonials since none exist'],
-    ['rfrontend', 'plain HTML, CSS and JS for one page'],
-    ['rimagery', 'the real graph as live HTML and canvas, no stock images'],
-    ['rmotion', 'one live routing moment, static under reduced motion'],
-    ['raccessibility', 'skip link, tabs pattern, AA contrast'],
-    ['rperformance', 'no framework, one data file, no layout shift'],
-    ['rseo + rmetadata', 'canonical, JSON-LD, social card rendered from HTML'],
+  /* ---------- tree ---------- */
+  const treeOut = $('#tree-out');
+  const total = RW.hubs.reduce((n, h) => n + size(h), 0);
+  const root = el('ul');
+  const rli = el('li');
+  rli.append(el('span', 'root', 'rwrapper'), el('span', 'n', `  ${fmt(total)} skills · ${RW.hubs.length} hubs`));
+  const hubsUl = el('ul');
+  const SHOW = 40;
+  [...RW.hubs].sort((a, b) => size(b) - size(a)).forEach((h) => {
+    const li = el('li'), d = el('details'), s = el('summary');
+    s.append(el('span', 'hub', h.name), el('span', 'n', `  ${fmt(size(h))}  `), el('span', 'what', h.what));
+    d.append(s);
+    const secs = el('ul');
+    [...h.subs].sort((a, b) => b[1].length - a[1].length).forEach(([name, skills]) => {
+      const sli = el('li'), sd = el('details'), ss = el('summary');
+      ss.append(el('span', 'sec', name), el('span', 'n', '  ' + skills.length));
+      sd.append(ss);
+      const ul = el('ul', 'skills');
+      const fill = (all) => { ul.textContent = ''; (all ? skills : skills.slice(0, SHOW)).forEach((n) => ul.append(el('li', null, n))); if (!all && skills.length > SHOW) { const more = el('li'); const b = el('button', 'more', `+ ${skills.length - SHOW} more`); b.type = 'button'; b.addEventListener('click', () => fill(true)); more.append(b); ul.append(more); } };
+      sd.addEventListener('toggle', () => { if (sd.open && !ul.childElementCount) fill(false); });
+      sd.rw = { skills, fill, ul };
+      sd.append(ul); sli.append(sd); secs.append(sli);
+    });
+    d.append(secs); li.append(d); hubsUl.append(li);
+  });
+  rli.append(hubsUl); root.append(rli); treeOut.append(root);
+
+  const findIn = $('#find-in'), findOut = $('#find-out');
+  let ft = 0;
+  findIn.addEventListener('input', () => { clearTimeout(ft); ft = setTimeout(find, 140); });
+  function find() {
+    const q = findIn.value.trim().toLowerCase();
+    let n = 0;
+    hubsUl.querySelectorAll(':scope > li > details').forEach((hd) => {
+      let hubHit = false;
+      hd.querySelectorAll(':scope > ul > li > details').forEach((sd) => {
+        const { skills, fill, ul } = sd.rw;
+        if (q.length < 2) { sd.open = false; ul.textContent = ''; return; }
+        const hits = skills.filter((x) => x.includes(q));
+        sd.open = hits.length > 0;
+        ul.textContent = '';
+        if (!hits.length) return;
+        hubHit = true; n += hits.length;
+        hits.forEach((x) => { const li = el('li'); const i = x.indexOf(q); li.append(x.slice(0, i), el('mark', null, x.slice(i, i + q.length)), x.slice(i + q.length)); ul.append(li); });
+        void fill;
+      });
+      hd.open = hubHit;
+    });
+    findOut.textContent = q.length < 2 ? '' : n ? `${n} match${n === 1 ? '' : 'es'}` : 'no match';
+  }
+
+  /* ---------- flow: the stages this page went through ---------- */
+  const FLOW = [
+    ['rdiscovery', 'kept the brief from the repo: Claude Code users with big libraries, one action, copy install'],
+    ['rbrand', 'voice from the README, numbers only from README and BENCHMARKS'],
+    ['rantislop', 'the page is a terminal session, each section a real command'],
+    ['rdesignsystem + rtypography', 'ANSI roles as tokens, JetBrains Mono because the medium is a terminal'],
+    ['rcopy', 'plain lines, no testimonials since none exist'],
+    ['rfrontend', 'plain HTML, CSS and JS, one data file, no build'],
+    ['rimagery', 'no images: the tree and the output are the pictures'],
+    ['rmotion', 'one moment, the build output printing, still under reduced motion'],
+    ['raccessibility', 'skip link, real headings, AA contrast, keyboard paths'],
+    ['rperformance', 'no framework, one font family, no layout shift'],
+    ['rseo + rmetadata', 'canonical, JSON-LD, social card'],
     ['rlegal', 'no cookies or tracking, so no banner'],
-    ['rcro + ranalytics', 'one main action, nothing tracked'],
     ['rsecurity', 'CSP with no inline scripts or styles'],
-    ['rwebqa', '4 widths, keyboard path, clean console'],
-    ['rantislop', 'review on the rendered page'],
-    ['rcodereview', 'final read of the diff'],
-    ['rdeploy', 'shipped to GitHub Pages after a yes'],
+    ['rwebqa', 'checked at 1440, 768 and 390 wide'],
   ];
-  const ol = $('#route');
-  for (const [skill, did] of STEPS) {
-    const li = document.createElement('li');
-    const c = document.createElement('code'); c.textContent = skill;
-    const s = document.createElement('span'); s.textContent = did;
-    li.append(c, s); ol.append(li);
-  }
-
-  /* ---------- hero: live route through hub, branch, skill ---------- */
-  const router = $('#router');
-  if (router) {
-    const SVGNS = 'http://www.w3.org/2000/svg';
-    const rText = $('#r-text'), rHubs = $('#r-hubs'), rBr = $('#r-branches'), rSk = $('#r-skills'), rOut = $('#r-out'), cols = $('#r-cols'), wires = $('#r-wires');
-    wires.innerHTML = '<defs><linearGradient id="wire" x1="0" x2="1"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#38d6ff"/></linearGradient></defs>';
-    const hubLis = RW.hubs.map((h) => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = h.name; li.append(b); rHubs.append(li); return li; });
-    let n = 0, timer = null, live = false, cur = null;
-    const short = (s) => (s.length > 22 ? s.slice(0, 21) + '…' : s);
-
-    function wire(a, b, cls) {
-      const c = cols.getBoundingClientRect(), A = a.getBoundingClientRect(), B = b ? b.getBoundingClientRect() : null;
-      const x1 = b ? A.right - c.left : A.left - c.left - 6, y1 = b ? A.top + A.height / 2 - c.top : -14;
-      const T = b || a, R = T.getBoundingClientRect();
-      const x2 = R.left - c.left, y2 = R.top + R.height / 2 - c.top;
-      const p = document.createElementNS(SVGNS, 'path');
-      const mx = (x1 + x2) / 2;
-      p.setAttribute('d', b ? `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}` : `M${x1} ${y1} L${x1} ${y2 - 8} Q${x1} ${y2} ${x2} ${y2}`);
-      if (cls) p.setAttribute('class', cls);
-      wires.append(p);
-    }
-    function drawWires() {
-      wires.querySelectorAll('path').forEach((p) => p.remove());
-      if (!cur || getComputedStyle(wires).display === 'none') return;
-      const hub = rHubs.querySelector('.lit'), br = rBr.querySelector('.lit'), sk = [...rSk.children];
-      if (hub && cur.stage >= 1) wire(hub, null, 'flow');
-      if (hub && br && cur.stage >= 2) wire(hub, br, 'flow');
-      if (br && cur.stage >= 3) sk.forEach((s, i) => wire(br, s, i === 0 ? 'flow' : ''));
-    }
-    function show(i) {
-      const d = DEMO[i], [hi, si] = where.get(d.hits[0][0]) || [0, 0], hub = RW.hubs[hi];
-      cur = { stage: 0 };
-      hubLis.forEach((li) => li.classList.remove('lit'));
-      rBr.textContent = ''; rSk.textContent = ''; rOut.textContent = '';
-      const picks = [si, ...hub.subs.map((_, k) => k).filter((k) => k !== si)].slice(0, 5).sort((a, b) => a - b);
-      const brLis = picks.map((k) => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = short(hub.subs[k][0]); const c = document.createElement('i'); c.textContent = hub.subs[k][1].length; li.append(b, c); li.dataset.k = k; rBr.append(li); return li; });
-      const skLis = d.hits.map(([name, s], k) => { const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = name; const c = document.createElement('i'); c.textContent = s.toFixed(1); li.append(b, c); li.style.opacity = '0'; rSk.append(li); return li; });
-      drawWires();
-      const steps = [
-        () => { hubLis[hi].classList.add('lit'); cur.stage = 1; },
-        () => { brLis.find((li) => +li.dataset.k === si).classList.add('lit'); cur.stage = 2; },
-        () => { skLis.forEach((li, k) => { li.style.opacity = '1'; if (k === 0) li.classList.add('top'); }); cur.stage = 3; },
-        () => { rOut.innerHTML = ''; const h = document.createElement('span'); h.className = 'hk'; h.textContent = '[rwrapper] '; const b = document.createElement('b'); b.textContent = d.hits[0][0]; rOut.append(h, 'Likely skill: ', b, ` (hub ${hub.name}). Close second: ${d.hits[1][0]}`); },
-      ];
-      const typeAll = reduce;
-      let t = 0;
-      rText.textContent = typeAll ? d.p : '';
-      const run = () => { steps.forEach((f, k) => setTimeout(() => { if (cur && cur.id === i) { f(); drawWires(); } }, 380 + k * 520)); };
-      cur.id = i;
-      if (typeAll) return run();
-      const tick = () => { if (cur.id !== i) return; t++; rText.textContent = d.p.slice(0, t); if (t < d.p.length) setTimeout(tick, 24 + Math.random() * 28); else run(); };
-      tick();
-    }
-    function loop() { show(n); n = (n + 1) % DEMO.length; timer = setTimeout(loop, 6400); }
-    new IntersectionObserver((es) => {
-      const v = es[0].isIntersecting;
-      if (v && !live) { live = true; loop(); }
-      if (!v && live) { live = false; clearTimeout(timer); }
-    }, { threshold: 0.25 }).observe(router);
-    addEventListener('resize', () => drawWires(), { passive: true });
-    if (document.fonts) document.fonts.ready.then(drawWires);
-  }
-
-  /* ---------- copy buttons ---------- */
-  const toast = $('#toast'); let tt;
-  document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(b.dataset.copy); toast.textContent = 'copied: ' + b.dataset.copy; }
-    catch { toast.textContent = "couldn't copy, select the text instead"; }
-    toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('on'), 1800);
-  }));
+  const ol = $('#flow');
+  FLOW.forEach(([skill, did]) => {
+    const li = el('li');
+    li.append(el('span', 'st', '✓'));
+    const t = el('span'); t.append(el('code', null, skill), ' ', el('span', 'what', did));
+    li.append(t); ol.append(li);
+  });
 })();

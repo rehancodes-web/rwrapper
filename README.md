@@ -26,7 +26,7 @@ rwrapper sorts every installed skill into a tree and lists one hub skill per sec
 
 plain Node, zero dependencies, and building or routing never calls a model so it costs no tokens
 
-there's a [site](https://rehancodes-web.github.io/rwrapper/) where Pip, the little yellow sorter, sorts a prompt into one of my 14 hubs. the sample prompts there are real `rwrapper route` output from my machine
+there's a [site](https://rehancodes-web.github.io/rwrapper/) laid out like a terminal session, where you can route a prompt and open my real tree of 14 hubs. the sample prompts there are real `rwrapper route` output from my machine
 
 ## get started
 
