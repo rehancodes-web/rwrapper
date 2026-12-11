@@ -27,6 +27,19 @@ for (const ev of Object.values(hooks.hooks)) for (const h of ev.flatMap((x) => x
   const m = h.command.match(/\$\{CLAUDE_PLUGIN_ROOT\}\/([^"]+)/);
   if (m && !existsSync(join(ROOT, m[1]))) errs.push(`hook points at missing ${m[1]}`);
 }
+// the marketplace must install a tagged commit, not the moving main branch (see scripts/pin-marketplace.mjs)
+{
+  const src = j('.claude-plugin/marketplace.json').plugins.find((p) => p.name === 'rwrapper')?.source || {};
+  if (typeof src !== 'object' || !/^[0-9a-f]{40}$/.test(src.sha || '') || !/^v\d+\.\d+\.\d+$/.test(src.ref || '')) errs.push('marketplace.json must pin rwrapper to a release tag and its full commit sha (node scripts/pin-marketplace.mjs vX.Y.Z)');
+  else {
+    const t = spawnSync('git', ['rev-list', '-n', '1', src.ref], { cwd: ROOT, encoding: 'utf8' });
+    if (t.status === 0 && t.stdout.trim() !== src.sha) errs.push(`marketplace.json sha ${src.sha.slice(0, 12)} is not the commit tag ${src.ref} names`);
+  }
+}
+{
+  const { PACKS } = await import('../lib/packs.mjs');
+  for (const p of PACKS) if (!/^[0-9a-f]{40}$/.test(p.commit || '')) errs.push(`pack ${p.id} has no pinned commit`);
+}
 for (const f of j('package.json').files) if (!existsSync(join(ROOT, f))) errs.push(`package.json files lists missing ${f}`);
 
 // "no network calls" should be checkable, not just claimed. the runtime code may not load a network

@@ -13,8 +13,7 @@ import { SECTIONS } from '../lib/taxonomy.mjs';
 import { propose, apply, undo, listingChars } from '../lib/settings.mjs';
 import { runHook, route, loadRoute } from '../lib/route.mjs';
 import { evaluate } from '../lib/eval.mjs';
-import { scanSkills, isQuarantined, quarantineIndex, RULES as SAFETY_RULES } from '../lib/safety.mjs';
-const RULE_WHY = Object.fromEntries(SAFETY_RULES.map((r) => [r.id, r.why]));
+import { scanSkills, isQuarantined, quarantineIndex, ruleWhy } from '../lib/safety.mjs';
 import { loadConfig, configPath, writeDefaultConfig, ignored } from '../lib/config.mjs';
 import { learn } from '../lib/learn.mjs';
 import { lintSkills, budget, RULES } from '../lib/lint.mjs';
@@ -85,7 +84,7 @@ async function build() {
   }
   // local safety scan: a skill with a high-severity finding leaves the hubs, the router and the listing
   const scan = flag('no-safety') ? {} : scanSkills(recs, join(OUT, 'safety-cache.json'));
-  const quarantined = Object.keys(scan).filter((n) => isQuarantined(scan[n], cfg.trust, n));
+  const quarantined = Object.keys(scan).filter((n) => isQuarantined(scan[n], cfg.trust, n, cfg.strictSafety));
   const qset = new Set(quarantined);
   if (qset.size) {
     a.leaves = a.leaves.filter((r) => !qset.has(r.name));
@@ -94,7 +93,7 @@ async function build() {
   }
   const findings = Object.fromEntries(Object.entries(scan).filter(([, e]) => e.findings.length));
   writeFileSync(join(OUT, 'safety.json'), JSON.stringify({ scanned: Object.keys(scan).length, quarantined, trusted: cfg.trust, findings }, null, 2));
-  const qidx = quarantineIndex(scan, cfg.trust);
+  const qidx = quarantineIndex(scan, cfg.trust, cfg.strictSafety);
   if (Object.keys(qidx).length) writeFileSync(join(OUT, 'quarantine.json'), JSON.stringify(qidx));
   else if (existsSync(join(OUT, 'quarantine.json'))) unlinkSync(join(OUT, 'quarantine.json'));
   // size hub descriptions so hubs + pinned skills fit the listing budget, with 10% to spare
@@ -105,7 +104,7 @@ async function build() {
   const hubDescChars = Math.max(160, Math.min(1000, Math.floor((target - pinChars) / hubNamesPre) - 20));
   const learned = existsSync(join(OUT, 'learned.json')) ? JSON.parse(readFileSync(join(OUT, 'learned.json'), 'utf8')).aliases || {} : {};
   const { hubs } = compile(a, { out: OUT, home: HOME, root: ROOT, mergedCounts, learned, hubDescChars });
-  const proposal = propose(a, hubs);
+  const proposal = propose(a, hubs, { readRules: cfg.readRules });
   writeFileSync(join(OUT, 'settings.proposed.json'), JSON.stringify(proposal, null, 2));
   const hubNames = new Set(hubs.map((h) => h.name));
   const before = listingChars(recs.filter((r) => r.source !== 'rwrapper'), (r) => !r.flags.dmi);
@@ -166,7 +165,7 @@ usage: rwrapper <command> [options]
 setup
   install                     build with the website branch, apply, and add the Claude Code plugin
     [--no-website]            skip the 20 website skills and their scripts, only sort what you have
-    [--pin]                   run this exact version's hooks until you install again, no automatic updates
+    [--follow]                let the plugin's hooks update to each new tagged release (default: pinned to this version)
     [--no-graphify]           don't install graphify (the code graph Claude queries instead of reading files)
   uninstall                   undo everything apply did and remove the plugin
   apply                       install hubs (+ website r-skills), hide leaves from the listing, add Read rules
@@ -176,6 +175,7 @@ setup
   pack remove [id ...]        take out exactly the skill folders a pack added
   pack no                     stay with your own skills, rwrapper stops offering the packs
     [--apply]                 with pack add or pack no: also apply the tree if it isn't applied yet
+    [--latest]                with pack add: take each repo's newest commit instead of the one rwrapper scanned
   demo                        see the hubs, token savings and routing on your library before installing, changes nothing
   report                      numbers only (no skill names or prompts) to paste into a github issue
   graphify [on|off]           install graphify (the code graph Claude queries), or remove it and stop the session note
@@ -274,7 +274,7 @@ function explainQuarantine(added) {
   const why = {};
   for (const n of held) for (const x of r.findings[n]?.findings || []) if (x.sev === 'high') (why[x.rule] ||= []).push(n);
   console.log(`\nsafety scan held back ${held.length} of the new skills. they stay in the / menu, but the hubs, router and listing leave them out until you look:`);
-  for (const [rule, names] of Object.entries(why)) console.log(`  ${RULE_WHY[rule] || rule}: ${[...new Set(names)].slice(0, 6).join(', ')}${names.length > 6 ? ` and ${names.length - 6} more` : ''}`);
+  for (const [rule, names] of Object.entries(why)) console.log(`  ${ruleWhy(rule)}: ${[...new Set(names)].slice(0, 6).join(', ')}${names.length > 6 ? ` and ${names.length - 6} more` : ''}`);
   console.log('security packs trip this a lot because they describe attacks on purpose. rwrapper safety shows the exact file and line, and rwrapper trust <skill> lets one in after you read it');
 }
 
@@ -410,25 +410,31 @@ switch (cmd) {
     }
     if (cmd === 'install' && !flag('no-plugin')) {
       let ok;
-      if (flag('pin')) {
-        // pinned: the hooks run a copy of exactly this version, registered as a local marketplace,
-        // so nothing changes until you run install again with the version you want
+      if (!flag('follow')) {
+        // default: the hooks run a copy of exactly this version, registered as a local marketplace, so
+        // no code reaches your hooks until you run install again. --follow opts into new releases
         const dir = join(OUT, 'pinned', VERSION);
         rmSync(dir, { recursive: true, force: true });
         for (const f of [...JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).files, 'package.json']) {
           if (existsSync(join(ROOT, f))) cpSync(join(ROOT, f), join(dir, f), { recursive: true });
         }
+        // the published marketplace.json points at a GitHub commit: the copy installs itself instead
+        const mf = join(dir, '.claude-plugin', 'marketplace.json');
+        const mk = JSON.parse(readFileSync(mf, 'utf8'));
+        for (const p of mk.plugins) if (p.name === 'rwrapper') p.source = './';
+        writeFileSync(mf, JSON.stringify(mk, null, 2));
         claude(['plugin', 'marketplace', 'remove', 'rwrapper'], true); // the GitHub one, if added before
         ok = claude(['plugin', 'marketplace', 'add', dir]) && claude(['plugin', 'install', 'rwrapper@rwrapper']);
-        if (ok) console.log(`plugin pinned to ${VERSION} from ${dir}. it won't update until you run install again`);
+        if (ok) console.log(`plugin pinned to ${VERSION} from ${dir}. nothing changes until you run install again (or install --follow for new releases)`);
       } else {
-        // install leaves an older copy in place, so the hooks would stay old: update right after.
-        // update refreshes the marketplace first, so a new release is found without a separate step
+        // the marketplace pins each release's tagged commit, so this follows releases, never raw main.
+        // install leaves an older copy in place, so update right after
+        claude(['plugin', 'marketplace', 'remove', 'rwrapper'], true); // a local pinned one, if added before
         ok = claude(['plugin', 'marketplace', 'add', 'rehancodes-web/rwrapper']) && claude(['plugin', 'install', 'rwrapper@rwrapper'])
           && claude(['plugin', 'update', 'rwrapper@rwrapper']);
-        if (ok) console.log(`plugin follows new releases of rehancodes-web/rwrapper (what changed: https://github.com/rehancodes-web/rwrapper/blob/main/CHANGELOG.md). to stay on ${VERSION}, run install --pin`);
+        if (ok) console.log('plugin follows tagged releases of rehancodes-web/rwrapper (what changed: https://github.com/rehancodes-web/rwrapper/blob/main/CHANGELOG.md). run install without --follow to pin again');
       }
-      if (!ok) console.log('could not add the plugin with the `claude` CLI. the tree is applied; add the hooks later with:\n  claude plugin marketplace add rehancodes-web/rwrapper\n  claude plugin install rwrapper@rwrapper\n  claude plugin update rwrapper@rwrapper');
+      if (!ok) console.log('could not add the plugin with the `claude` CLI. the tree is applied; add the hooks later with:\n  claude plugin marketplace add rehancodes-web/rwrapper\n  claude plugin install rwrapper@rwrapper');
     }
     console.log('start a new Claude Code session to see the new listing. undo any time with: rwrapper undo');
     break;
@@ -686,14 +692,14 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
         let total = 0;
         for (const p of pick) {
           process.stdout.write(`  fetching ${p.repo} ... `);
-          const r = P.addPack(p, { home: HOME, out: OUT });
+          const r = P.addPack(p, { home: HOME, out: OUT, latest: flag('latest') });
           if (r.error) { console.log('failed'); console.log('    ' + r.error); continue; }
           const s = P.loadPacks(OUT);
           s.installed[p.id] = { repo: r.repo, commit: r.commit, added: [...new Set([...(s.installed[p.id]?.added || []), ...r.added])] };
           s.decision = 'yes';
           P.savePacks(OUT, s);
           total += r.added.length;
-          console.log(`${r.added.length} skill${r.added.length === 1 ? "" : "s"}${r.skipped.length ? `, ${r.skipped.length} skipped (a skill with that name is already yours)` : ''}`);
+          console.log(`${r.added.length} skill${r.added.length === 1 ? "" : "s"} at ${r.commit.slice(0, 12)}${r.pinned ? '' : ' (latest, not the scanned pin)'}${r.skipped.length ? `, ${r.skipped.length} skipped (a skill with that name is already yours)` : ''}`);
         }
         console.log(`added ${total} skills. each folder keeps its license and a ${'.rwrapper-pack.json'} saying where it came from`);
       } else {

@@ -2,6 +2,20 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.12.0 · 2026-12-11
+
+- `install` pins the plugin now. the hooks run a copy of the version you installed and nothing new reaches them until you run install again. `install --follow` is the old behaviour, and `--pin` still works but does nothing extra
+- the marketplace entry points at the exact commit of the latest release tag, ref plus full sha, so `/plugin` users and `--follow` only ever get a tagged release that passed CI, never a push to main. `scripts/pin-marketplace.mjs` moves it after each tag and `check.mjs` fails if the sha isnt the commit the tag names
+- every pack is pinned to the commit i scanned it at. `pack add` fetches that commit and stops if git gives back anything else, `pack add --latest` takes the newest one and says so. `packs-health.mjs --latest --bump` moves the pins only after showing what the scan finds in the new commits
+- the safety scan reads every file now, not just text ones, up to 2,000 files a skill instead of 200. a compiled program, a text file over 512KB, a folder too big to walk and a symlink out of the folder used to be skipped without a word, now each one is a finding
+- a quoted or backticked hit used to be dropped. in scripts it counts like any other line now, in docs it counts as medium so its reported but not quarantined
+- curl or wget piped into a shell from a host it doesnt know is high now, so its quarantined. well known installers like astral.sh or rustup stay medium, and piping data into a local script like `| python3 parse.py` doesnt count since nothing downloaded runs
+- 2 new rules: decoding a payload and running it (`eval(atob(...))`, `exec(b64decode(...))`), and reverse shells. detection regexes inside security tools dont trip the pipe rules anymore
+- on all 25 packs thats 42 of 2,086 quarantined instead of 26, and 53 of 3,724 on my whole library. routing didnt move, 97% right hub and 81% top 3 on my 32 prompts. a cold scan of my library takes 40s instead of 25s, after that the cache makes it near free
+- `"strictSafety": true` in config.json quarantines on medium findings too, `"readRules": false` applies without the 4 Read rules
+- the first session after graphify gets installed in the background, Claude says once what went in, which version, from where and with what. the output goes to `~/.claude/rwrapper/graphify.log` instead of nowhere. graphify still installs without asking
+- a test now fails if `learn` or anything it imports loads a network or process module
+
 ## 0.11.3 · 2026-12-10
 
 - a build from an older copy no longer overwrites a tree a newer version wrote. updating to 0.11.2 while other Claude Code sessions were open left a tree built by 0.11.1, because a session still running the old plugin rebuilt in the background right after install. the older copy now says so and leaves it, `--force` overrides

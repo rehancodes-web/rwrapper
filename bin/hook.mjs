@@ -4,7 +4,7 @@
 // Hooks never fail loudly: anything unexpected exits quietly and Claude Code carries on.
 import { homedir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
-import { existsSync, statSync, readdirSync } from 'node:fs';
+import { existsSync, statSync, readdirSync, mkdirSync, openSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 
@@ -96,7 +96,8 @@ async function graphifyHint() {
   if (loadConfig(OUT).graphify === false) return '';
   const input = await stdinJSON();
   const { graphifyNote } = await import('../lib/graphify.mjs');
-  return graphifyNote(input.cwd || process.cwd(), HOME, OUT);
+  const { graphifyInstalledNote } = await import('../lib/graphify.mjs');
+  return [graphifyInstalledNote(OUT), graphifyNote(input.cwd || process.cwd(), HOME, OUT)].filter(Boolean).join('\n');
 }
 
 // hook input arrives on stdin as JSON. a terminal or an empty pipe gives {}
@@ -111,7 +112,12 @@ function stdinJSON() {
   }));
 }
 
-function background(...args) { spawn(process.execPath, [CLI, ...args, '--home', HOME, '--out', OUT], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); }
+// output goes to <out>/<command>.log, so a background install can be read back afterwards
+function background(...args) {
+  let out = 'ignore';
+  try { mkdirSync(OUT, { recursive: true }); out = openSync(join(OUT, `${args[0]}.log`), 'w'); } catch {}
+  spawn(process.execPath, [CLI, ...args, '--home', HOME, '--out', OUT], { detached: true, stdio: ['ignore', out, out], windowsHide: true }).unref();
+}
 
 // the plugin was added with /plugin and nothing is built yet: build the tree in the background now
 // (no settings change) and have Claude ask the user the one question that finishes the setup

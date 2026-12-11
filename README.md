@@ -26,7 +26,7 @@ rwrapper sorts every installed skill into a tree and lists one hub skill per sec
 
 plain Node, zero dependencies, and building or routing never calls a model so it costs no tokens
 
-there's a [site](https://rehancodes-web.github.io/rwrapper/) laid out like a terminal session, where you can route a prompt and open my real tree of 14 hubs. the sample prompts there are real `rwrapper route` output from my machine
+there's a [site](https://rehancodes-web.github.io/rwrapper/) that shows the sorting happen, where you can route a prompt and open my real tree of 14 hubs. the sample prompts there are real `rwrapper route` output from my machine
 
 ## get started
 
@@ -78,7 +78,7 @@ no skills of your own to spare? `npm run demo` builds a tree from the 35 made up
 - replayed on 2,282 of my real prompts, the hook would have spoken on 639 of them with the old rule and only 9 of those were followed by the skill it named. long pasted briefs piled up score on a few common words. a density check took that to 141, keeping 5 of the 9
 - `rwrapper lint` found 324 skills over 2,500 tokens and 655 whose description never says when to use them
 - `rwrapper conflicts` found 192 pairs of same-job skills the text dedupe missed, mostly pack copies like `x` and `ecc-x` that drifted apart
-- with all 25 packs on top of my own skills: 3,724 skill folders scanned, 26 held back by the safety scan, 2,787 skills left after dedupe under 15 hubs. the listing goes from about 288k tokens down to about 2.5k. on the same 32 prompts the router gets the right hub on 97% and the right skill in the top 3 on 81%, names alone get 44%, so a bigger library costs some top 3 but the hub almost never misses
+- with all 25 packs on top of my own skills: 3,724 skill folders scanned, 53 held back by the safety scan, 2,734 skills left after dedupe under 15 hubs. the listing goes from about 291k tokens down to about 1.8k. on the same 32 prompts the router gets the right hub on 97% and the right skill in the top 3 on 81%, names alone get 44%, so a bigger library costs some top 3 but the hub almost never misses
 
 ```mermaid
 xychart-beta
@@ -113,7 +113,7 @@ full breakdown and the known misses in [docs/BENCHMARKS.md](docs/BENCHMARKS.md)
 - **routes prompts**: a hook scores every prompt against the whole index and adds one line naming the skill, only when the match is strong and dense enough that a long brief cant trigger it on a few common words
 - **learns from your sessions**: `rwrapper learn` reads your own past sessions locally and shows how often the hook was followed, ignored or quiet when a skill got used, learns your words for skills the index missed (only if they help on your newest prompts) and only suggests a new threshold once there is enough evidence
 - **finds rivals**: `rwrapper conflicts` finds same-job skills worded differently, the kind that silently take runs from each other. `rwrapper prefer` picks a winner, the loser leaves the router and a hook flags it if it still gets loaded
-- **quarantines risky skills**: every build scans each skill folder, scripts and references included, for prompt injection, hidden unicode, downloads piped into a shell, request-catcher urls and secrets sent over the network. a skill with a high finding leaves the hubs, the router and the listing, stays in the / menu, and a hook tells Claude to check it with you if it still gets loaded. its pattern matching, so a clean scan isnt a guarantee
+- **quarantines risky skills**: every build scans each skill folder, scripts and references included, for prompt injection, hidden unicode, downloads piped into a shell, decoded payloads that get run, reverse shells, request-catcher urls and secrets sent over the network. every file counts, not just text ones, and anything it cant fully read (a compiled program, a huge file, a giant folder, a symlink out) is reported instead of skipped. a skill with a high finding leaves the hubs, the router and the listing, stays in the / menu, and a hook tells Claude to check it with you if it still gets loaded. its pattern matching, so a clean scan isnt a guarantee
 - **lints the library**: `rwrapper lint` lists oversized skills, descriptions that get cut or never say when to use them, and whether the listing fits your budget
 - **keeps itself current**: on session start it checks if a skill was added or changed and rebuilds in the background
 - **exports a graph**: `~/.claude/rwrapper/graph.json` works with [graphify](https://github.com/Graphify-Labs/graphify) so the tree can be queried
@@ -224,7 +224,7 @@ where an r-skill builds on someone elses skill that came without a license, it p
 
 `rw` works as a short name. inside a session every one of these is `/rwrapper <command>`
 
-options: `--home <dir>`, `--out <dir>`, `--settings <file>`, `--version`. `install` and `uninstall` take `--no-plugin` to skip the plugin step, `install --no-website` skips the website branch, `install --no-graphify` skips graphify and `install --pin` keeps the plugin on that exact version (see [SECURITY.md](SECURITY.md)), `build` takes `--no-safety` to skip the scan
+options: `--home <dir>`, `--out <dir>`, `--settings <file>`, `--version`. `install` and `uninstall` take `--no-plugin` to skip the plugin step, `install --no-website` skips the website branch, `install --no-graphify` skips graphify and `install --follow` lets the plugin's hooks update to new tagged releases instead of staying pinned to the version you installed (see [SECURITY.md](SECURITY.md)), `pack add --latest` takes each pack's newest commit instead of the scanned pin, `build` takes `--no-safety` to skip the scan
 
 ## configuration
 
@@ -260,6 +260,9 @@ all optional, in `~/.claude/rwrapper/config.json` (`install` writes one with the
 | `alsoRatio` | 0.85 | a skill also gets listed in its runner-up hub when that hub scores at least this share of the best one. 1.01 turns it off |
 | `website` | false | include the website branch on every build |
 | `hook` | true | false turns the prompt hook off without removing the plugin |
+| `strictSafety` | false | true quarantines on medium safety findings too (quoted tricks in docs, compiled programs, files too big to read fully), not only high ones |
+| `readRules` | true | false applies without the four read-only `Read(...)` rules, so you get a prompt each time a hub opens a skill file |
+| `graphify` | true | false stops the graphify install and the session note about it |
 
 `~/.claude/rwrapper/pins.txt` still works too, one name per line. run `rwrapper build` after changing either
 
@@ -274,7 +277,7 @@ all optional, in `~/.claude/rwrapper/config.json` (`install` writes one with the
 
 ## privacy
 
-everything runs on your machine. no telemetry, no model calls, no API keys, and no network except `rwrapper pack add`, which fetches the packs you pick with git, and `install` getting graphify from PyPI when you dont have it. `node scripts/check.mjs` checks that and fails if anything else in the code could reach the network. it reads skill files and `~/.claude.json` for use counts and writes inside `~/.claude/rwrapper`. `rwrapper learn` also reads your session logs in `~/.claude/projects`, only when you run it and say yes, and keeps skill names and stemmed words, never your prompts. the safety scan reads the text files in each skill folder and never runs them. `apply` is the only thing that changes `settings.json` and it backs it up first. details in [SECURITY.md](SECURITY.md)
+everything runs on your machine. no telemetry, no model calls, no API keys, and no network except `rwrapper pack add`, which fetches the packs you pick with git at the commit each one was scanned at, and `install` getting graphify from PyPI when you dont have it. `node scripts/check.mjs` checks that and fails if anything else in the code could reach the network. it reads skill files and `~/.claude.json` for use counts and writes inside `~/.claude/rwrapper`. `rwrapper learn` also reads your session logs in `~/.claude/projects`, only when you run it and say yes, and keeps skill names and stemmed words, never your prompts. the safety scan reads the files in each skill folder and never runs them. the plugin is pinned to the version you installed unless you ask for `--follow`. `apply` is the only thing that changes `settings.json` and it backs it up first. details in [SECURITY.md](SECURITY.md)
 
 ## troubleshooting
 
