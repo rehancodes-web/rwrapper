@@ -112,6 +112,40 @@ test('readRules false: apply adds no permission rules, undo stays exact', () => 
   assert.deepEqual(JSON.parse(readFileSync(settings, 'utf8')), JSON.parse(before));
 });
 
+test('router resolves the longest indexed prefix in saved, legacy and learned vocabularies', async () => {
+  const { buildIndex } = await import('../lib/bm25.mjs');
+  const { route } = await import('../lib/route.mjs');
+  const { withAliases } = await import('../lib/learn.mjs');
+  const names = ['docker', 'dockerfile'];
+  const rt = JSON.parse(JSON.stringify({
+    docs: names.map((n) => ({ n, l: 1 })),
+    ix: buildIndex(names.map((name) => ({ fields: { name: [name] } }))),
+  }));
+  const hits = (index, term) => route([term, 'constructor'], index).hits.map((h) => h.n);
+  const compound = 'dockerfile' + 'x'.repeat(12000);
+  assert.deepEqual(hits(rt, compound), ['dockerfile']);
+  delete rt.ix.prefixLengths;
+  assert.deepEqual(hits(rt, compound), ['dockerfile']);
+  const learned = withAliases(rt, { docker: ['containerized'] });
+  assert.deepEqual(hits(learned, 'containerized123'), ['docker']);
+  assert.deepEqual(hits(rt, 'containerized123'), []);
+});
+
+test('loading a route index respects the requested directory and subsequent rebuilds', async (t) => {
+  const { loadRoute } = await import('../lib/route.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'rw-index-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const other = join(dir, 'other');
+  mkdirSync(other);
+  const save = (out, name) => writeFileSync(join(out, 'route.json'), JSON.stringify({ docs: [{ n: name }] }));
+  save(dir, 'first');
+  save(other, 'second');
+  assert.equal(loadRoute(dir).docs[0].n, 'first');
+  assert.equal(loadRoute(other).docs[0].n, 'second');
+  save(dir, 'rebuilt');
+  assert.equal(loadRoute(dir).docs[0].n, 'rebuilt');
+});
+
 test('route hook is silent on chit-chat and fails open on bad input', () => {
   const home = fixtureHome();
   rw(home, 'build');
