@@ -79,6 +79,25 @@ test('apply then undo restores settings exactly', () => {
   assert.ok(!existsSync(join(home, '.claude', 'skills', 'rwebsite')));
 });
 
+test('undo preserves later override edits and refuses malformed settings before removing hubs', () => {
+  const home = fixtureHome();
+  const settings = join(home, '.claude', 'settings.json');
+  rw(home, 'apply');
+  const applied = JSON.parse(readFileSync(settings, 'utf8'));
+  for (const malformed of ['  ', 'null', '{"permissions":[]}', '{"skillOverrides":null}']) {
+    writeFileSync(settings, malformed);
+    assert.throws(() => rw(home, 'undo'), /settings.json/);
+    assert.equal(readFileSync(settings, 'utf8'), malformed);
+    assert.ok(existsSync(join(home, '.claude', 'skills', 'rwebsite', 'SKILL.md')));
+  }
+  applied.skillOverrides['docker-patterns'] = 'name-only';
+  delete applied.skillOverrides['gsap-scroll'];
+  writeFileSync(settings, JSON.stringify(applied));
+  rw(home, 'undo');
+  const restored = JSON.parse(readFileSync(settings, 'utf8'));
+  assert.deepEqual(restored.skillOverrides, { 'docker-patterns': 'name-only' });
+});
+
 test('readRules false: apply adds no permission rules, undo stays exact', () => {
   const home = fixtureHome();
   const settings = join(home, '.claude', 'settings.json');
@@ -329,6 +348,13 @@ test('flow: stages come from the playbook, back reopens the stage and the check,
   assert.equal(st.stages.filter((s) => s.status === 'done').length, 2);
   assert.equal(st.stages[2].status, 'doing');
   assert.match(flow('status'), /▸  3 Direction/);
+  const sibling = join(proj, '.rwrapper', 'notes.md');
+  writeFileSync(sibling, 'keep this');
+  flow('stop');
+  assert.equal(readFileSync(sibling, 'utf8'), 'keep this');
+  assert.equal(existsSync(join(proj, '.rwrapper', 'flow.json')), false);
+  rmSync(sibling);
+  flow('start');
   flow('stop');
   assert.equal(existsSync(join(proj, '.rwrapper')), false);
 });
