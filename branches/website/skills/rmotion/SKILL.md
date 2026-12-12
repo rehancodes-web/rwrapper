@@ -1,11 +1,15 @@
 ---
 name: rmotion
-description: Combined motion and animation skill for websites and web apps. Use for anything that moves on a web page - deciding whether something should animate, building hover/press/entrance/exit/scroll/page-transition animations, springs and gestures, GSAP ScrollTrigger and Lenis scroll experiences, Motion (Framer Motion) in React, Lottie, animated component libraries, finding where motion is missing, auditing or reviewing existing animation code, fixing dropped frames, or naming an effect the user describes loosely. Merges animate, emil-design-eng, charles-ux-animation, apple-design, review-animations, improve-animations, find-animation-opportunities, animation-performance, animation-vocabulary, awwwards-animations, the gsap-* skills, framer-motion, lottie-bodymovin and animated-component-libraries.
+description: Web motion and interactive effects including glass titles that shatter into dust, directional swipe physics, dust holograms, action spirals, dynamic hands, infinite galleries, zero gravity, 3D environments and exploded software stacks. Use for anything that moves on a web page - deciding whether something should animate, building hover/press/entrance/exit/scroll/page-transition animations, springs and gestures, GSAP ScrollTrigger and Lenis scroll experiences, Motion (Framer Motion) in React, Lottie, animated component libraries, finding where motion is missing, auditing or reviewing existing animation code, fixing dropped frames, or naming an effect the user describes loosely. Merges animate, emil-design-eng, charles-ux-animation, apple-design, review-animations, improve-animations, find-animation-opportunities, animation-performance, animation-vocabulary, awwwards-animations, the gsap-* skills, framer-motion, lottie-bodymovin and animated-component-libraries.
 ---
 
 # rmotion: one motion skill for the web
 
 This skill folds 19 motion skills into one procedure. The rules below are the merged core and settle the places where the sources disagree. When you need exact recipes, library API detail or a full rule catalog, open the matching file under `sources/` (table at the end). Resolve each source's relative links from its own folder.
+
+## Interactive web effects
+
+For particle lettering, directional glass breakup, action spirals, pointer hands, endless galleries, floating objects, camera tours, exploded diagrams and scroll effects, read [Web effects](references/web-effects.md). Use the matching recipe and its browser checks. Keep a readable resting state, keyboard alternatives for actions and a reduced-motion path.
 
 ## Pick the mode first
 
