@@ -56,6 +56,10 @@ since 0.4.2 every npm release is published by the [release workflow](.github/wor
 
 ## index Codex skills
 
+Run `rwrapper install --codex` to build the index and register a local UserPromptSubmit command in `~/.codex/hooks.json`. Open `/hooks` in the Codex CLI and review and trust the rwrapper command. A custom `CODEX_HOME` is supported. An explicit `--home` selects that user's `.codex` folder.
+
+Each prompt is scored locally. Strong matches add the suggested skill path to Codex's context. Weak matches and slash commands stay quiet. Run `rwrapper build --codex` after changing skills, using the same `--out` if you chose one. Run `rwrapper uninstall --codex` to remove the hook and keep the index.
+
 Run these commands to build a local index of the skills in `~/.codex/skills` and search it.
 
 ```

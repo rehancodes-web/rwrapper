@@ -85,6 +85,36 @@ test('Codex indexes stay separate from Claude and survive safety checks with a c
   assert.equal(JSON.parse(run('safety', '--codex', '--json')).scanned, 1);
 });
 
+test('Codex install registers one portable prompt hook and uninstall preserves other handlers', (t) => {
+  const home = fixtureHome();
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const dir = join(home, '.codex');
+  cpSync(join(home, '.claude', 'skills'), join(dir, 'skills'), { recursive: true });
+  const file = join(dir, 'hooks.json');
+  const original = { hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: 'other' }] }] } };
+  writeFileSync(file, JSON.stringify(original));
+  const setup = (cmd) => execFileSync(process.execPath, [RW, cmd, '--codex', '--home', home], { encoding: 'utf8', env: { ...process.env, RWRAPPER_HOME: '' } });
+  setup('install');
+  setup('install');
+  const groups = JSON.parse(readFileSync(file, 'utf8')).hooks.UserPromptSubmit;
+  assert.equal(groups.length, 2);
+  const entry = join(dir, 'rwrapper', 'router', 'prompt.mjs');
+  assert.ok(groups[1].hooks[0].command.includes(entry));
+  const submit = (prompt) => execFileSync(process.execPath, [entry], {
+    input: JSON.stringify({ prompt, hook_event_name: 'UserPromptSubmit' }),
+    encoding: 'utf8', env: { ...process.env, RWRAPPER_MIN_SCORE: '5' },
+  });
+  const prompt = 'audit the sitemap and canonical tags';
+  assert.match(JSON.parse(submit(prompt)).hookSpecificOutput.additionalContext, /seo-audit/);
+  assert.equal(submit('thanks'), '');
+  assert.equal(submit('/help'), '');
+  rmSync(join(dir, 'skills', 'seo-audit', 'SKILL.md'));
+  assert.equal(submit(prompt), '');
+  setup('uninstall');
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), original);
+  assert.equal(existsSync(join(home, '.claude', 'rwrapper')), false);
+});
+
 test('apply then undo restores settings exactly', () => {
   const home = fixtureHome();
   const settings = join(home, '.claude', 'settings.json');

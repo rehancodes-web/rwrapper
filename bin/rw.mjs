@@ -36,14 +36,16 @@ const positional = argv.filter((a, i) => !a.startsWith('--') && !VALUED.has(argv
 
 const HOME = opt('home', process.env.RWRAPPER_USER_HOME || homedir());
 const codex = flag('codex');
-const OUT = opt('out', process.env.RWRAPPER_HOME || join(HOME, codex ? '.codex' : '.claude', 'rwrapper'));
-const codexRoot = resolve(HOME, '.codex', 'skills');
+const codexDir = resolve(!opt('home') && !process.env.RWRAPPER_USER_HOME && process.env.CODEX_HOME || join(HOME, '.codex'));
+const OUT = opt('out', process.env.RWRAPPER_HOME || join(codex ? codexDir : join(HOME, '.claude'), 'rwrapper'));
+const codexRoot = join(codexDir, 'skills');
 const manifestFile = join(OUT, 'manifest.json');
 const codexCommands = new Set(['build', 'tree', 'route', 'eval', 'explain', 'report', 'safety', 'config', 'conflicts', 'version', 'help']);
-if (codex && !codexCommands.has(cmd)) fail(new Error(`--codex does not support ${cmd}. Use build --codex to index skills.`));
+const codexSetup = codex && ['install', 'uninstall'].includes(cmd);
+if (codex && !codexSetup && !codexCommands.has(cmd)) fail(new Error(`--codex does not support ${cmd}. Use build --codex to index skills.`));
 if (flag('out') || process.env.RWRAPPER_HOME || codex) {
   const previous = readJSON(manifestFile, null);
-  if (previous?.codexRoot && !codexCommands.has(cmd)) fail(new Error('This output belongs to a Codex library. Choose a separate --out for Claude.'));
+  if (previous?.codexRoot && !codexSetup && !codexCommands.has(cmd)) fail(new Error('This output belongs to a Codex library. Choose a separate --out for Claude.'));
   if (codex && previous && previous.codexRoot !== codexRoot) fail(new Error('This output belongs to another library. Choose a separate --out for Codex.'));
 }
 const SETTINGS = opt('settings', join(HOME, '.claude', 'settings.json'));
@@ -226,7 +228,7 @@ build
   route-hook                  UserPromptSubmit hook entry (reads JSON on stdin)
 
 options
-  --codex                     index ~/.codex/skills into ~/.codex/rwrapper (build, tree, route, eval, safety)
+  --codex                     install/uninstall Codex prompt routing or build, tree, route, eval, safety
   --home <dir>                home folder containing .claude or .codex (default: your home)
   --out <dir>                 where the tree is written (default: ~/.claude/rwrapper)
   --settings <file>           settings.json to change (default: ~/.claude/settings.json)
@@ -360,7 +362,17 @@ function tree(only) {
   }
 }
 
-switch (cmd) {
+if (codexSetup) {
+  const { configureCodex } = await import('../lib/codex.mjs');
+  const remove = cmd === 'uninstall';
+  if (!remove) {
+    if (flag('no-safety')) throw new Error('Codex prompt routing requires the safety scan.');
+    printStats((await build()).stats);
+  }
+  const file = configureCodex({ dir: codexDir, root: ROOT, out: OUT, remove });
+  console.log(remove ? `Removed rwrapper prompt routing from ${file}` :
+    `Configured rwrapper in ${file}. Review and trust UserPromptSubmit in Codex /hooks.`);
+} else switch (cmd) {
   case 'version': console.log(VERSION); break;
   case 'build': { const { stats } = await build(); printStats(stats); break; }
   case 'doctor': {
