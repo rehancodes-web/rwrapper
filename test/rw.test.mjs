@@ -921,3 +921,16 @@ test('an empty settings.json counts as no settings, apply and undo still work', 
   assert.ok(Object.keys(JSON.parse(readFileSync(file, 'utf8')).skillOverrides || {}).length > 0);
   rw(home, 'undo');
 });
+
+test('a lone match from a weak shelf ranks below a shelf with several good matches', async () => {
+  const { shelfRank } = await import('../lib/route.mjs');
+  const pool = [
+    { n: 'jira-expert', s: 'business', u: 'ops', score: 19 },
+    { n: 'mcp-builder', s: 'agents', u: 'mcp', score: 17 },
+    { n: 'mcp-server-patterns', s: 'agents', u: 'mcp', score: 16 },
+    { n: 'mcp-tools', s: 'agents', u: 'mcp', score: 15 },
+  ];
+  assert.equal(shelfRank(pool, 0.3)[0].n, 'mcp-builder');
+  assert.equal(shelfRank(pool, 0)[0].n, 'jira-expert', 'weight 0 keeps the plain order');
+  assert.deepEqual(shelfRank(pool, 0.3).map((h) => h.score), [17, 19, 16, 15], 'scores are not changed, only the order');
+});

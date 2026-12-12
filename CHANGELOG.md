@@ -2,6 +2,13 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.13.1 · 2026-12-12
+
+- the router ranks by shelf as well as by skill now. a shelf scores by its best three matches and each skill ranks on a blend of its own score and its shelf's, so one rare word cant drag in a lone skill from the wrong place ("build an mcp tool that queries our jira" used to go to jira-expert). scores themselves dont change, so the hook fires on the same things it did
+- wrote 40 new prompts in test/heldout.json before touching the router and only checked them after. with every pack installed, right shelf first went 63% → 68% and right hub 78% → 83%. on the packs alone 65% → 68% and 85% → 88%, the 32 tuning prompts went 72% → 75% there and stayed the same on my library, the demo library didnt move
+- eval counts a pack's renamed copy of the wanted skill as right (ecc-django-tdd-2 for django-tdd), takes shelf labels like `sub:media/video`, and the names-only baseline gets shelf info too. with the copies counted my library is 72% first and 84% top 3 on the 32 prompts, it was showing 69% and 81%
+- tried and left out: normalising each field by its own length (BM25F) was a wash, and firing a little under the bar when the top three agree caught 2 more quiet requests but also fired on "what did you change in the last commit". the hook still stays quiet on 10 of the 40 held-out requests
+
 ## 0.13.0 · 2026-12-12
 
 - Codex support. `rwrapper install --codex` indexes `~/.codex/skills` into `~/.codex/rwrapper` and adds a local UserPromptSubmit command to `~/.codex/hooks.json`, which you trust in Codex `/hooks`. `--native-hubs` also writes one small guide skill per hub, and uninstall only removes the guides that still match the hash they were written with. build, tree, route, eval, safety and config take `--codex` too, and a Claude build refuses an output folder that holds a Codex index and the other way round
