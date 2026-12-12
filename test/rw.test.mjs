@@ -64,6 +64,27 @@ test('build: dedupes, places, pins and proposes overrides', () => {
   assert.match(route.split('\n')[0], /seo-audit/);
 });
 
+test('Codex indexes stay separate from Claude and survive safety checks with a custom output', (t) => {
+  const home = fixtureHome();
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const skill = join(home, '.codex', 'skills', 'contrast-audit');
+  mkdirSync(skill, { recursive: true });
+  writeFileSync(join(skill, 'SKILL.md'), '---\nname: contrast-audit\ndescription: Check contrast ratios for accessibility.\n---\nMeasure foreground and background colors.');
+  const out = join(home, 'index');
+  const run = (...args) => execFileSync(process.execPath, [RW, ...args, '--home', home, '--out', out], { encoding: 'utf8' });
+  run('build', '--codex');
+  const index = () => readFileSync(join(out, 'route.json'), 'utf8');
+  const before = index();
+  assert.deepEqual(JSON.parse(before).docs.map((d) => d.n), ['contrast-audit']);
+  assert.equal(existsSync(join(out, 'settings.proposed.json')), false);
+  assert.match(run('route', 'contrast ratios', '--codex'), /contrast-audit/);
+  assert.equal(JSON.parse(run('safety', '--json')).scanned, 1);
+  assert.throws(() => run('build'), /--codex/);
+  assert.throws(() => run('apply', '--codex'), /does not support/);
+  assert.equal(index(), before);
+  assert.equal(JSON.parse(run('safety', '--codex', '--json')).scanned, 1);
+});
+
 test('apply then undo restores settings exactly', () => {
   const home = fixtureHome();
   const settings = join(home, '.claude', 'settings.json');

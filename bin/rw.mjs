@@ -35,7 +35,17 @@ const VALUED = new Set(['--home', '--out', '--settings', '--days', '--min', '--n
 const positional = argv.filter((a, i) => !a.startsWith('--') && !VALUED.has(argv[i - 1]));
 
 const HOME = opt('home', process.env.RWRAPPER_USER_HOME || homedir());
-const OUT = opt('out', process.env.RWRAPPER_HOME || join(HOME, '.claude', 'rwrapper'));
+const codex = flag('codex');
+const OUT = opt('out', process.env.RWRAPPER_HOME || join(HOME, codex ? '.codex' : '.claude', 'rwrapper'));
+const codexRoot = resolve(HOME, '.codex', 'skills');
+const manifestFile = join(OUT, 'manifest.json');
+const codexCommands = new Set(['build', 'tree', 'route', 'eval', 'explain', 'report', 'safety', 'config', 'conflicts', 'version', 'help']);
+if (codex && !codexCommands.has(cmd)) fail(new Error(`--codex does not support ${cmd}. Use build --codex to index skills.`));
+if (flag('out') || process.env.RWRAPPER_HOME || codex) {
+  const previous = readJSON(manifestFile, null);
+  if (previous?.codexRoot && !codexCommands.has(cmd)) fail(new Error('This output belongs to a Codex library. Choose a separate --out for Claude.'));
+  if (codex && previous && previous.codexRoot !== codexRoot) fail(new Error('This output belongs to another library. Choose a separate --out for Codex.'));
+}
 const SETTINGS = opt('settings', join(HOME, '.claude', 'settings.json'));
 const WEB = join(ROOT, 'branches', 'website', 'skills');
 const k = (n) => (n / 1000).toFixed(1) + 'k';
@@ -54,24 +64,27 @@ function olderThanTree() {
 }
 
 async function build() {
+  if (!codex && readJSON(manifestFile, null)?.codexRoot) throw new Error('Use --codex to rebuild this Codex index.');
+  if (codex) readdirSync(codexRoot); // fail before replacing an index if the library is inaccessible
   const t0 = performance.now();
   const ahead = !flag('force') && olderThanTree();
   if (ahead) { console.error(`rwrapper ${VERSION} left the tree alone: it was built by ${ahead}, which is newer. update this copy, or pass --force`); process.exit(0); }
   const cfg = config();
-  const extra = flag('with-website') || cfg.website || existsSync(join(OUT, 'with-website')) ? [{ dir: WEB, prefix: '', source: 'rwrapper' }] : [];
-  const scanned = await scanAll(HOME, join(OUT, 'cache.json'), extra);
+  const extra = !codex && (flag('with-website') || cfg.website || existsSync(join(OUT, 'with-website'))) ? [{ dir: WEB, prefix: '', source: 'rwrapper' }] : [];
+  const roots = codex ? [{ dir: codexRoot, prefix: '', source: 'user' }] : skillRoots(HOME);
+  const scanned = await scanAll(HOME, join(OUT, 'cache.json'), extra, roots);
   const { cached, parsed, skipped = [] } = scanned;
   // rwrapper's own hubs, installed into the skills folder by apply, are not skills to sort
   const ownHub = (r) => /^r[a-z0-9-]+$/.test(r.name) && /^Hub for .+ load (it )?before .+Routes to /.test(r.desc || '');
   const recs = scanned.recs.filter((r) => !ignored(r.name, cfg.ignore) && !ownHub(r));
   const skillsDir = join(HOME, '.claude', 'skills');
   if (!flag('in-place')) for (const r of recs) if (r.source === 'rwrapper') { r.installFrom = dirname(r.file); r.file = join(skillsDir, r.folder, 'SKILL.md'); }
-  const usage = loadUsage(HOME);
+  const usage = codex ? {} : loadUsage(HOME);
   for (const r of recs) r.usage = usage[r.name] || 0;
   const merged = JSON.parse(readFileSync(join(ROOT, 'branches', 'website', 'merged.json'), 'utf8'));
   const names = new Set(recs.map((r) => r.name));
   const userPins = existsSync(join(OUT, 'pins.txt')) ? readFileSync(join(OUT, 'pins.txt'), 'utf8').split(/\s+/).filter(Boolean) : [];
-  const pins = [...pinsFromClaudeMd(HOME, names), ...userPins, ...cfg.pins.filter((n) => names.has(n))];
+  const pins = [...(codex ? [] : pinsFromClaudeMd(HOME, names)), ...userPins, ...cfg.pins.filter((n) => names.has(n))];
   const a = analyze(recs, { usage, merged, pins, nearDup: cfg.nearDuplicate, alsoRatio: cfg.alsoRatio });
   mkdirSync(OUT, { recursive: true });
   const mergedCounts = Object.fromEntries(Object.entries(merged).map(([n, s]) => [n, s.length]));
@@ -97,7 +110,7 @@ async function build() {
   if (Object.keys(qidx).length) writeFileSync(join(OUT, 'quarantine.json'), JSON.stringify(qidx));
   else if (existsSync(join(OUT, 'quarantine.json'))) unlinkSync(join(OUT, 'quarantine.json'));
   // size hub descriptions so hubs + pinned skills fit the listing budget, with 10% to spare
-  const fraction = budget(SETTINGS, 0).fraction;
+  const fraction = codex ? 0.01 : budget(SETTINGS, 0).fraction;
   const hubNamesPre = new Set(a.leaves.map((r) => r.section).filter(Boolean)).size || 1; // hubs this library will actually get
   const pinChars = listingChars(recs, (r) => a.pins.includes(r.name) && !r.flags.dmi);
   const target = Math.floor(cfg.contextWindow * fraction * 4 * 0.9);
@@ -105,11 +118,12 @@ async function build() {
   const learned = existsSync(join(OUT, 'learned.json')) ? JSON.parse(readFileSync(join(OUT, 'learned.json'), 'utf8')).aliases || {} : {};
   const { hubs } = compile(a, { out: OUT, home: HOME, root: ROOT, mergedCounts, learned, hubDescChars });
   const proposal = propose(a, hubs, { readRules: cfg.readRules });
-  writeFileSync(join(OUT, 'settings.proposed.json'), JSON.stringify(proposal, null, 2));
+  if (!codex) writeFileSync(join(OUT, 'settings.proposed.json'), JSON.stringify(proposal, null, 2));
   const hubNames = new Set(hubs.map((h) => h.name));
   const before = listingChars(recs.filter((r) => r.source !== 'rwrapper'), (r) => !r.flags.dmi);
   const after = hubs.reduce((n, h) => n + h.name.length + h.descChars + 6, 0) + listingChars(recs, (r) => r.pinned && !hubNames.has(r.name) && !r.flags.dmi);
   const stats = {
+    ...(codex ? { codexRoot } : {}),
     builtAt: new Date().toISOString(), ms: Math.round(performance.now() - t0), cached, parsed,
     skills: recs.length, uniqueBodies: new Set(recs.map((r) => r.hash)).size, leaves: a.leaves.length,
     exactDuplicates: recs.filter((r) => r.dupOf).length, nearDuplicates: recs.filter((r) => r.altOf).length,
@@ -120,7 +134,7 @@ async function build() {
     hubDetail: hubs, skipped, withWebsite: extra.length > 0, version: VERSION, ignored: scanned.recs.length - recs.length,
     install: recs.filter((r) => r.installFrom).map((r) => ({ n: r.folder, from: r.installFrom })),
   };
-  writeFileSync(join(OUT, 'manifest.json'), JSON.stringify(stats, null, 2));
+  writeJSON(manifestFile, stats);
   const rt0 = JSON.parse(readFileSync(join(OUT, 'route.json'), 'utf8'));
   const fullDocs = { docs: [...rt0.docs, ...recs.filter((r) => cfg.prefer[r.name]).map((r) => ({ n: r.name, p: r.file.replace(/\\/g, '/') }))] };
   const rivals = rivalsIndex(fullDocs, cfg.prefer);
@@ -212,7 +226,8 @@ build
   route-hook                  UserPromptSubmit hook entry (reads JSON on stdin)
 
 options
-  --home <dir>                home folder to read .claude from (default: your home)
+  --codex                     index ~/.codex/skills into ~/.codex/rwrapper (build, tree, route, eval, safety)
+  --home <dir>                home folder containing .claude or .codex (default: your home)
   --out <dir>                 where the tree is written (default: ~/.claude/rwrapper)
   --settings <file>           settings.json to change (default: ~/.claude/settings.json)
   -v, --version               print the version
@@ -497,7 +512,9 @@ the left one is the suggested winner (English, used more, no -2 style suffix). k
     break;
   }
   case 'safety': {
-    await build();
+    const saved = readJSON(manifestFile, null);
+    if (!codex && saved?.codexRoot) console.error('Showing the saved Codex scan. Run safety --codex to refresh.');
+    else await build();
     const r = JSON.parse(readFileSync(join(OUT, 'safety.json'), 'utf8'));
     if (flag('json')) { console.log(JSON.stringify(r, null, 2)); break; }
     const ents = Object.entries(r.findings);

@@ -54,6 +54,19 @@ to take it all off: `npx @rehancodes-web/rwrapper uninstall`
 
 since 0.4.2 every npm release is published by the [release workflow](.github/workflows/release.yml) through trusted publishing, so there's no npm token anywhere and each version has a provenance link back to the github build that made it. you can check it on the npm page or with `npm audit signatures`
 
+## index Codex skills
+
+Run these commands to build a local index of the skills in `~/.codex/skills` and search it.
+
+```
+rwrapper build --codex
+rwrapper tree --codex
+rwrapper route "audit a website for accessibility" --codex
+rwrapper safety --codex
+```
+
+The index lives in `~/.codex/rwrapper`. Use `--home` for the parent of `.codex` and `--out` for a separate index directory. With a custom output, `safety --out <dir>` shows the saved Codex report and `safety --codex --out <dir>` refreshes it. Quarantine affects rwrapper's search results. Codex still controls which skills it loads. The listing size is an estimate for the generated hubs.
+
 ## see it in action
 
 <p align="center">
