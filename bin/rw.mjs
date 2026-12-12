@@ -11,7 +11,7 @@ import { analyze, loadUsage, pinsFromClaudeMd } from '../lib/analyze.mjs';
 import { compile } from '../lib/compile.mjs';
 import { SECTIONS } from '../lib/taxonomy.mjs';
 import { propose, apply, undo, listingChars } from '../lib/settings.mjs';
-import { runHook, route, loadRoute } from '../lib/route.mjs';
+import { runHook, route, loadRoute, codexContext } from '../lib/route.mjs';
 import { evaluate } from '../lib/eval.mjs';
 import { scanSkills, isQuarantined, quarantineIndex, ruleWhy } from '../lib/safety.mjs';
 import { loadConfig, configPath, writeDefaultConfig, ignored } from '../lib/config.mjs';
@@ -556,7 +556,14 @@ the left one is the suggested winner (English, used more, no -2 style suffix). k
   case 'route': {
     if (!positional.length) { console.error('usage: rwrapper route "<prompt>"'); process.exit(1); }
     need('route.json', 'index');
-    const res = route(positional.join(' '), loadRoute(OUT), { minScore: 0, k: 5 });
+    const rt = loadRoute(OUT);
+    const prompt = positional.join(' ');
+    if (codex && flag('plan')) {
+      const cfg = config();
+      console.log(codexContext(prompt, rt, route(prompt, rt, cfg)) || 'no match');
+      break;
+    }
+    const res = route(prompt, rt, { minScore: 0, k: 5 });
     if (!res?.hits?.length) console.log('no match');
     for (const h of res?.hits || []) console.log(`${h.score.toFixed(2).padStart(6)}  ${h.n.padEnd(34)} ${h.h} › ${h.u}`);
     break;

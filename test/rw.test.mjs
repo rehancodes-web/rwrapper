@@ -115,6 +115,24 @@ test('Codex install registers one portable prompt hook and uninstall preserves o
   assert.equal(existsSync(join(home, '.claude', 'rwrapper')), false);
 });
 
+test('webdev combines roles across hubs and keeps copy-only work focused', async (t) => {
+  const { webPlan, webGuide } = await import('../lib/webdev.mjs');
+  const home = fixtureHome();
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const docs = ['rantislop', 'impeccable', 'rsecurity', 'rfrontend', 'rhumanize', 'ui-ux-pro-max', 'raccessibility', 'rmotion']
+    .map((n) => ({ n, p: join(home, '.claude', 'skills', 'seo-audit', 'SKILL.md') }));
+  docs.push({ n: 'taste-skill', p: join(home, 'missing') });
+  const plan = (prompt) => webPlan(prompt, docs).flatMap(([, skills]) => skills.map((d) => d.n));
+  assert.deepEqual(plan('build a website without motion'), ['ui-ux-pro-max', 'rantislop', 'impeccable', 'rhumanize', 'rfrontend', 'raccessibility', 'rsecurity']);
+  assert.deepEqual(plan('unslop this copy'), ['rhumanize']);
+  assert.ok(plan('unslop this website').includes('rantislop'));
+  assert.deepEqual(plan('audit this website for accessibility'), ['raccessibility']);
+  assert.deepEqual(plan('make a video from this website'), []);
+  assert.deepEqual(plan('thanks'), []);
+  assert.match(webGuide(docs), /## Safety/);
+  assert.doesNotMatch(webGuide(docs), /taste-skill/);
+});
+
 test('apply then undo restores settings exactly', () => {
   const home = fixtureHome();
   const settings = join(home, '.claude', 'settings.json');
