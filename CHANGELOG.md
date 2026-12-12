@@ -2,6 +2,19 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.13.0 · 2026-12-12
+
+- Codex support. `rwrapper install --codex` indexes `~/.codex/skills` into `~/.codex/rwrapper` and adds a local UserPromptSubmit command to `~/.codex/hooks.json`, which you trust in Codex `/hooks`. `--native-hubs` also writes one small guide skill per hub, and uninstall only removes the guides that still match the hash they were written with. build, tree, route, eval, safety and config take `--codex` too, and a Claude build refuses an output folder that holds a Codex index and the other way round
+- the Codex hook splits a prompt into job stages and points at every skill a stage needs, so "clean this spreadsheet and make a pitch deck" gets data, slides and investor skills together. `route --codex --plan "<prompt>"` previews it
+- web jobs get role groups (UX, visual direction, UI system, copy, frontend, motion, accessibility, QA and so on) and hubs list the job stages that fit them, plus a web development workflow page in the tree
+- rmotion has a web effects reference now: particle lettering, glass breaking into dust in the swipe direction, soft edges, pointer hands, endless galleries and exploded diagrams, each with a reduced motion path
+- undo only puts an override back if it still says what rwrapper wrote, so a skill you changed by hand after install stays the way you left it. undo and apply also stop on a settings.json whose skillOverrides or permissions isnt an object, before touching anything
+- an empty settings.json still counts as no settings at install, but at undo it stops, since a blank file after install means something wiped it
+- `flow stop` deletes only flow.json and leaves anything else you put in the project's .rwrapper folder
+- writes that cant replace a locked file on Windows now fail with an error and leave the old file, instead of falling back to a plain write that could leave half a file
+- the router looks up unknown long words by the prefix lengths the index actually has instead of trying every length, and reloads route.json each time instead of keeping a stale copy
+- 55 tests, routing unchanged at 81% top 3 on my library
+
 ## 0.12.0 · 2026-12-11
 
 - `install` pins the plugin now. the hooks run a copy of the version you installed and nothing new reaches them until you run install again. `install --follow` is the old behaviour, and `--pin` still works but does nothing extra

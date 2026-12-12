@@ -912,3 +912,12 @@ test('learn reads transcripts offline: it and everything it imports load no netw
   walk('learn.mjs');
   assert.ok(seen.size >= 3, [...seen].join());
 });
+
+test('an empty settings.json counts as no settings, apply and undo still work', () => {
+  const home = fixtureHome();
+  const file = join(home, '.claude', 'settings.json');
+  writeFileSync(file, '');
+  rw(home, 'apply');
+  assert.ok(Object.keys(JSON.parse(readFileSync(file, 'utf8')).skillOverrides || {}).length > 0);
+  rw(home, 'undo');
+});
