@@ -78,7 +78,9 @@ async function build() {
   const { cached, parsed, skipped = [] } = scanned;
   // rwrapper's own hubs, installed into the skills folder by apply, are not skills to sort
   const ownHub = (r) => /^r[a-z0-9-]+$/.test(r.name) && /^Hub for .+ load (it )?before .+Routes to /.test(r.desc || '');
-  const recs = scanned.recs.filter((r) => !ignored(r.name, cfg.ignore) && !ownHub(r));
+  const guides = codex ? readJSON(join(OUT, 'native-hubs.json')) : {};
+  const recs = scanned.recs.filter((r) => !ignored(r.name, cfg.ignore) && !ownHub(r) && !Object.hasOwn(guides, r.name)
+    && !(codex && r.name === 'rwrapper-webdev' && r.desc.startsWith('Build or redesign websites, web apps, dashboards')));
   const skillsDir = join(HOME, '.claude', 'skills');
   if (!flag('in-place')) for (const r of recs) if (r.source === 'rwrapper') { r.installFrom = dirname(r.file); r.file = join(skillsDir, r.folder, 'SKILL.md'); }
   const usage = codex ? {} : loadUsage(HOME);
@@ -137,6 +139,10 @@ async function build() {
     install: recs.filter((r) => r.installFrom).map((r) => ({ n: r.folder, from: r.installFrom })),
   };
   writeJSON(manifestFile, stats);
+  if (codex && (flag('native-hubs') || existsSync(join(OUT, 'native-hubs.json')))) {
+    const { syncGuides } = await import('../lib/codex.mjs');
+    syncGuides(codexDir, OUT);
+  }
   const rt0 = JSON.parse(readFileSync(join(OUT, 'route.json'), 'utf8'));
   const fullDocs = { docs: [...rt0.docs, ...recs.filter((r) => cfg.prefer[r.name]).map((r) => ({ n: r.name, p: r.file.replace(/\\/g, '/') }))] };
   const rivals = rivalsIndex(fullDocs, cfg.prefer);
@@ -229,6 +235,7 @@ build
 
 options
   --codex                     install/uninstall Codex prompt routing or build, tree, route, eval, safety
+  --native-hubs               add native skill guides for each Codex hub on build or install
   --home <dir>                home folder containing .claude or .codex (default: your home)
   --out <dir>                 where the tree is written (default: ~/.claude/rwrapper)
   --settings <file>           settings.json to change (default: ~/.claude/settings.json)
@@ -363,13 +370,14 @@ function tree(only) {
 }
 
 if (codexSetup) {
-  const { configureCodex } = await import('../lib/codex.mjs');
+  const { configureCodex, syncGuides } = await import('../lib/codex.mjs');
   const remove = cmd === 'uninstall';
   if (!remove) {
     if (flag('no-safety')) throw new Error('Codex prompt routing requires the safety scan.');
     printStats((await build()).stats);
   }
   const file = configureCodex({ dir: codexDir, root: ROOT, out: OUT, remove });
+  if (remove) syncGuides(codexDir, OUT, true);
   console.log(remove ? `Removed rwrapper prompt routing from ${file}` :
     `Configured rwrapper in ${file}. Review and trust UserPromptSubmit in Codex /hooks.`);
 } else switch (cmd) {
@@ -560,7 +568,7 @@ the left one is the suggested winner (English, used more, no -2 style suffix). k
     const prompt = positional.join(' ');
     if (codex && flag('plan')) {
       const cfg = config();
-      console.log(codexContext(prompt, rt, route(prompt, rt, cfg)) || 'no match');
+      console.log(codexContext(prompt, rt, cfg) || 'no match');
       break;
     }
     const res = route(prompt, rt, { minScore: 0, k: 5 });

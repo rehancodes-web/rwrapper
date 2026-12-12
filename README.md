@@ -58,7 +58,11 @@ since 0.4.2 every npm release is published by the [release workflow](.github/wor
 
 Run `rwrapper install --codex` to build the index and register a local UserPromptSubmit command in `~/.codex/hooks.json`. Open `/hooks` in the Codex CLI and review and trust the rwrapper command. A custom `CODEX_HOME` is supported. An explicit `--home` selects that user's `.codex` folder.
 
-Each prompt is scored locally. The hook tells Codex to read and apply matched skills. For full web builds it groups installed skills by UX, visual direction, UI system, frontend, accessibility, safety, performance and QA. Marketing pages include copy editing. “Unslop this website” triggers visual review, while “unslop this copy” targets writing. The generated guide lives in `tree/webdev.md`. Preview the instructions with `rwrapper route --codex --plan "build a website with a login form"`.
+Each prompt is scored locally. The hook groups complementary skills by job stage and tells Codex to read and apply them. It checks individual clauses for specific matches across hubs. For example, cleaning a spreadsheet and making a pitch deck can combine data, slides and investor materials. “Unslop this website” triggers visual review, while “unslop this copy” targets writing.
+
+Run `rwrapper install --codex --native-hubs` to add a native Codex guide per hub, including new hubs grown from your library. Codex can select those guides independently of the hook. Rebuilds refresh the guides. Uninstall removes the generated guides that still match their saved hashes. Use the same output directory throughout.
+
+Preview the skill instructions with `rwrapper route --codex --plan "clean an Excel spreadsheet and create a pitch deck"`. This previews selection. Codex decides how to apply each skill during the turn.
 
 Weak matches and slash commands stay quiet. Run `rwrapper build --codex` after changing skills, using the same `--out` if you chose one. Run `rwrapper uninstall --codex` to remove the hook and keep the index.
 

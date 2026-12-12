@@ -133,6 +133,47 @@ test('webdev combines roles across hubs and keeps copy-only work focused', async
   assert.doesNotMatch(webGuide(docs), /taste-skill/);
 });
 
+test('Codex plans combine stages, preserve specialized hits and omit excluded or missing files', async (t) => {
+  const { jobContext } = await import('../lib/jobs.mjs');
+  const home = fixtureHome();
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const docs = ['xlsx', 'data-cleaning-for-excel', 'pptx', 'investor-materials', 'database-migrations', 'postgres-patterns', 'pdf']
+    .map((n) => ({ n, h: 'rdata', p: join(home, n) }));
+  for (const d of docs) writeFileSync(d.p, d.n);
+  docs[2].h = 'rdocs';
+  docs[3].h = 'rbusiness';
+  const plan = (prompt) => jobContext(prompt, { docs }, () => null);
+  const mixed = plan('Clean an Excel spreadsheet and create a pitch deck, but skip PDF');
+  for (const d of docs.slice(0, 4)) assert.ok(mixed.includes(d.p));
+  assert.ok(!mixed.includes(docs[6].p));
+  assert.equal(plan('Spreadsheet without PDF').split('xlsx').length, 2);
+  rmSync(docs[0].p);
+  assert.equal(plan('create an Excel spreadsheet'), '');
+  const db = jobContext('Change a Postgres column without downtime', { docs }, (part) => {
+    assert.match(part, /without downtime/);
+    return { confident: true, hits: [docs[4]] };
+  });
+  assert.ok(db.includes(docs[4].p) && db.includes(docs[5].p));
+});
+
+test('Codex native guides follow the index and preserve locally edited skills', async (t) => {
+  const { syncGuides } = await import('../lib/codex.mjs');
+  const home = fixtureHome();
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const dir = join(home, '.codex');
+  const out = join(dir, 'rwrapper');
+  mkdirSync(out, { recursive: true });
+  const docs = [{ h: 'rdata', u: 'sql' }, { h: 'rdocs', u: 'slides' }, { h: 'rnewhub', u: 'tools' }];
+  writeFileSync(join(out, 'route.json'), JSON.stringify({ docs }));
+  syncGuides(dir, out);
+  const guide = (name) => join(dir, 'skills', 'rwrapper-' + name, 'SKILL.md');
+  assert.match(readFileSync(guide('newhub'), 'utf8'), /rnewhub\/SKILL.md/);
+  writeFileSync(guide('docs'), 'edited');
+  syncGuides(dir, out, true);
+  assert.equal(readFileSync(guide('docs'), 'utf8'), 'edited');
+  assert.equal(existsSync(guide('data')), false);
+});
+
 test('apply then undo restores settings exactly', () => {
   const home = fixtureHome();
   const settings = join(home, '.claude', 'settings.json');
