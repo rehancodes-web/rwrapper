@@ -282,6 +282,46 @@ test('config: ignore leaves a skill alone, pins keep it listed, bad values warn'
   assert.equal(JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')).ignored, 1);
 });
 
+test('config: JSONC comments are stripped and writeDefaultConfig writes a parseable annotated file', async (t) => {
+  const { loadConfig, writeDefaultConfig, DEFAULTS, configPath, stripJsonComments } = await import('../lib/config.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'rw-cfg-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const f = configPath(dir);
+
+  // writeDefaultConfig creates the file; a second call is a no-op
+  assert.equal(writeDefaultConfig(dir), true);
+  assert.equal(writeDefaultConfig(dir), false);
+
+  // the written file is parseable and produces the right defaults
+  const c = loadConfig(dir);
+  assert.equal(c.minScore, DEFAULTS.minScore);
+  assert.equal(c.minCoverage, DEFAULTS.minCoverage);
+  assert.equal(c.minDensity, DEFAULTS.minDensity);
+  assert.equal(c.contextWindow, DEFAULTS.contextWindow);
+  assert.deepEqual(c.pins, []);
+  assert.deepEqual(c.ignore, []);
+
+  // // line comments are stripped
+  writeFileSync(f, '{\n  // threshold\n  "minScore": 8\n}');
+  assert.equal(loadConfig(dir).minScore, 8);
+
+  // /* block comments */ are stripped
+  writeFileSync(f, '{ /* set low */ "minScore": 7 }');
+  assert.equal(loadConfig(dir).minScore, 7);
+
+  // // inside a string value (e.g. a URL) must not be stripped
+  writeFileSync(f, '{ "note": "https://example.com/docs", "minScore": 9 }');
+  assert.equal(loadConfig(dir).minScore, 9);
+
+  // plain JSON without comments still works
+  writeFileSync(f, JSON.stringify({ minScore: 11 }));
+  assert.equal(loadConfig(dir).minScore, 11);
+
+  // stripJsonComments is a pure function: round-trips clean JSON unchanged
+  const plain = '{"a":1,"b":"https://x.com"}';
+  assert.equal(stripJsonComments(plain), plain);
+});
+
 test('cli: version, explain, tree, unknown command', () => {
   const home = fixtureHome();
   rw(home, 'build');

@@ -2,6 +2,13 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## 0.13.2 · 2026-12-16
+
+- `config.json` now accepts `//` line comments and `/* block comments */`, so you can annotate your own settings without breaking the parser. a state-machine stripper tracks string boundaries so a `//` inside a URL value is never touched
+- `install` writes an annotated default `config.json` with the six most-tuned keys and an inline comment explaining each one, instead of a flat dump of all fifteen defaults. the other keys still work if you add them by hand
+- writing all fifteen defaults to disk had a silent upgrade problem: if a default changed in a future version, users with an existing `config.json` were silently locked to the old value. the new file only sets what you actually need to change
+- 1 new test, 57 pass
+
 ## 0.13.1 · 2026-12-12
 
 - the router ranks by shelf as well as by skill now. a shelf scores by its best three matches and each skill ranks on a blend of its own score and its shelf's, so one rare word cant drag in a lone skill from the wrong place ("build an mcp tool that queries our jira" used to go to jira-expert). scores themselves dont change, so the hook fires on the same things it did
