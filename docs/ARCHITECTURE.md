@@ -40,9 +40,11 @@ each record keeps the name, description, a normalized body hash (sha1), a MinHas
 `lib/compile.mjs` writes
 
 - one hub `SKILL.md` per section. its description is picked by greedy max coverage, the keyword that covers the most not yet covered skills goes next, until the per-hub budget (see lint and budget below). candidate keywords have to be taxonomy words or show up in 2+ skill names, which keeps junk out
-- subsections with 8 skills or fewer go inline in the hub as a table, bigger ones get `tree/<section>-<sub>.md`
+- subsections with 8 skills or fewer go inline in the hub, bigger ones too while the hub stays under about 4,000 tokens, smallest first. the rest get `tree/<section>-<sub>.md`
 - `playbooks/<section>.md` gets appended to its hub when there is one
 - `route.json`: the BM25F index over name, aliases (absorbed duplicates), description and body, plus a short doc per leaf (`n` name, `p` path, `s` section, `u` subsection, `h` hub, `l` Latin, `m` merged count)
+- ranking (`lib/rank.mjs`): BM25 picks 60 skills, nine learned weights order them. `scripts/train-rank.mjs` prints new ones
+- `route.idx`: the same index cut into 256 buckets of terms with byte offsets in a header, so the prompt hook parses only the words in the prompt (`lib/fastindex.mjs`). it carries the size of the route.json it came from and is ignored when that stops matching
 - `graph.json` in networkx node-link format with `contains`, `duplicate_of`, `near_duplicate_of`, `merged_into` and `similar_to` edges, so graphify can query it
 
 ## apply and undo
@@ -109,6 +111,7 @@ the SessionStart hook compares mtimes of skill folders with `manifest.json`. if 
   manifest.json          stats from the last build
   cache.json             scan cache
   route.json             router index
+  route.idx              the same index, laid out for the prompt hook
   graph.json             tree as a graph
   settings.proposed.json what apply would write
   state.json             what apply did write (only while applied)

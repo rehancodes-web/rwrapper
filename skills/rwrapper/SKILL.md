@@ -12,6 +12,7 @@ Run the rwrapper CLI for the user and report its output briefly. All of it is lo
 - `apply`: show the doctor summary first and ask for a clear yes, because apply edits `~/.claude/settings.json` (it backs it up and `undo` reverses it). Then run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" apply --with-website` and tell the user to start a new session.
 - `undo`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" undo`.
 - `eval`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" eval` and give the two summary lines.
+- `find <words>`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" find "<wording>" "<another wording>"` with two or three wordings a skill author would use, then Read the file that fits.
 - `route <prompt>`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" route "<prompt>"` and show the top matches.
 - `tree [section]`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" tree [section]` and show it as is.
 - `explain <skill>`: run `node "${CLAUDE_PLUGIN_ROOT}/bin/rw.mjs" explain <skill>` and say in one line where the skill sits and why.

@@ -26,7 +26,8 @@ node 18.17 or newer. nothing to install
 - `lib/scan.mjs` + `lib/scan-worker.mjs` read every SKILL.md over worker threads with an mtime cache
 - `lib/analyze.mjs` dedupe, merge, placement, clustering, pins
 - `lib/taxonomy.mjs` the 10 sections and their keywords, this is the file most prs touch
-- `lib/compile.mjs` hub skills, tree files, route.json, graph.json
+- `lib/rank.mjs` learned order for the router's matches, weights from `scripts/train-rank.mjs`
+- `lib/compile.mjs` hub skills, tree files, route.json, route.idx, graph.json
 - `lib/route.mjs` the prompt hook
 - `lib/settings.mjs` apply and undo, the only code that writes to `settings.json`
 - `docs/ARCHITECTURE.md` how all of it fits together
