@@ -807,6 +807,21 @@ test('report has numbers only, and the setup summary is said once after apply', 
   assert.ok(!twice.includes('Setup finished'), 'said once only');
 });
 
+test('updating from 0.13 never turns graphify into a yes: its default config said true even after a no', async () => {
+  const { graphifyOn } = await import('../lib/graphify.mjs');
+  const home = fixtureHome();
+  const out = join(home, '.claude', 'rwrapper');
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, 'config.json'), JSON.stringify({ graphify: true }));
+  writeFileSync(join(out, 'graphify.json'), JSON.stringify({ declined: true }));
+  assert.equal(graphifyOn({ graphify: true }, out), false);
+  assert.doesNotMatch(rw(home, 'install', '--no-plugin'), /graphify/i, 'a plain install leaves it alone');
+  rw(home, 'graphify', 'on');
+  assert.equal(graphifyOn({ graphify: true }, out), true, 'asking for it clears the old no');
+  const hook = readFileSync(join(dirname(RW), 'hook.mjs'), 'utf8');
+  assert.ok(!hook.includes("background('graphify')"), 'no hook installs it');
+});
+
 test('graphify off turns the note and the install off in config', () => {
   const home = fixtureHome();
   rw(home, 'graphify', 'off');
