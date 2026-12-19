@@ -73,27 +73,27 @@ theres more in the [guide](docs/GUIDE.md): skill packs, rivals, learning from yo
 
 ## whats in mine right now
 
-counted on 19 Dec 2026 with 0.14.0 and all 25 packs in. 3,763 skills installed, 2,823 left once the copies are folded (510 exact, 315 near) and the website ones are combined, sorted into 15 hubs and 154 branches
+counted on 19 Dec 2026 with 0.14.0 and all 25 packs in. 3,763 skills installed and 2,651 of them sit in the tree, under 15 hubs and 154 branches. 825 of the others are copies (510 exact, 315 near) and most of the rest do the same job as a skill i ranked higher or got combined into a website one
 
 | hub | skills | whats in it |
 |---|---|---|
-| `rcyber` | 821 | pentesting, threat hunting, forensics, malware, compliance |
-| `rcode` | 491 | git, testing, architecture, mobile, most languages |
-| `ragents` | 216 | agents, evals, MCP servers, prompts, Claude tooling |
-| `rworkflow` | 203 | planning, specs, brainstorming, project process |
-| `rwebsite` | 196 | components, design, motion, SEO, accessibility, 3D |
-| `rmedia` | 161 | video, audio, images, motion graphics |
+| `rcyber` | 815 | pentesting, threat hunting, forensics, malware, compliance |
+| `rcode` | 455 | git, testing, architecture, mobile, most languages |
+| `rwebsite` | 191 | components, design, motion, SEO, accessibility, 3D |
+| `ragents` | 187 | agents, evals, MCP servers, prompts, Claude tooling |
+| `rworkflow` | 168 | planning, specs, brainstorming, project process |
+| `rmedia` | 157 | video, audio, images, motion graphics |
 | `rdata` | 119 | SQL, Postgres, Excel, analysis, ML |
-| `rresearch` | 118 | science, biology, deep research |
-| `rgrowth` | 106 | marketing, content, sales, launches |
-| `rbusiness` | 96 | finance, legal, operations, careers |
-| `rmisc` | 89 | whatever fits nowhere else |
+| `rresearch` | 112 | science, biology, deep research |
+| `rgrowth` | 96 | marketing, content, sales, launches |
 | `rdevops` | 88 | Docker, Kubernetes, cloud, CI |
-| `rdocs` | 64 | PDFs, Word, slides, diagrams, writing |
-| `rtokens` | 47 | context and cost saving |
-| `rsafety` | 8 | a hub it grew by itself |
+| `rbusiness` | 79 | finance, legal, operations, careers |
+| `rmisc` | 76 | whatever fits nowhere else |
+| `rdocs` | 61 | PDFs, Word, slides, diagrams, writing |
+| `rtokens` | 40 | context and cost saving |
+| `rsafety` | 7 | a hub it grew by itself |
 
-the 25 packs are 2,086 of those skills and about 130 MB, and you pick which ones you want
+the 25 packs hold 2,086 skills and about 130 MB, and you pick which ones you want
 
 | pack group | skills | packs |
 |---|---|---|
@@ -112,7 +112,7 @@ the safety scan read all 3,763, flagged 92 and is holding 1 back
 
 | | before | with rwrapper |
 |---|---|---|
-| every name and description | ~292k tokens | ~1.8k |
+| every name and description | ~295k tokens | ~1.8k |
 | hook time on a prompt, about 100 ms of it is Node starting | | ~175 ms |
 | build with a warm cache | | 6 to 16 s |
 
