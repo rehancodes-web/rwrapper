@@ -26,28 +26,28 @@ skills that need their frontmatter to work (`context: fork`, `hooks`, `agent`) s
 
 ## the tree
 
-one listed hub per section, the number is how many skills sit under it. this is my machine with all 25 packs added, 2,787 skills after dedupe
+one listed hub per section, the number is how many skills sit under it. this is my machine with all 25 packs added, 2,823 skills after dedupe, 0.14.0
 
 ```mermaid
 flowchart LR
-    root(("rwrapper<br/>2,787 skills"))
-    root --> cyber["rcyber · 844"]
+    root(("rwrapper<br/>2,823 skills"))
+    root --> cyber["rcyber · 821"]
     root --> code["rcode · 491"]
-    root --> ag["ragents · 218"]
-    root --> wf["rworkflow · 202"]
-    root --> web["rwebsite · 185"]
-    root --> data["rdata · 122"]
+    root --> ag["ragents · 216"]
+    root --> wf["rworkflow · 203"]
+    root --> web["rwebsite · 196"]
+    root --> data["rdata · 119"]
     root --> res["rresearch · 118"]
-    root --> media["rmedia · 115"]
-    root --> grow["rgrowth · 101"]
+    root --> media["rmedia · 161"]
+    root --> grow["rgrowth · 106"]
     root --> biz["rbusiness · 96"]
-    root --> devops["rdevops · 92"]
+    root --> devops["rdevops · 88"]
     root --> misc["rmisc · 89"]
-    root --> docs["rdocs · 59"]
-    root --> tok["rtokens · 46"]
-    root --> safe["rsafety · 9"]
-    cyber --> appsec["application security · 168"]
-    cyber --> hunt["threat hunting · 156"]
+    root --> docs["rdocs · 64"]
+    root --> tok["rtokens · 47"]
+    root --> safe["rsafety · 8"]
+    cyber --> appsec["application security · 166"]
+    cyber --> hunt["threat hunting · 153"]
     code --> git["git and releases · 51"]
     code --> test["testing · 48"]
     web --> motion["motion"] --> rmotion["rmotion<br/>(merges 19)"]
