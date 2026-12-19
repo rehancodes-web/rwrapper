@@ -126,7 +126,7 @@
       </form>
       <div class="pipe" id="pipe" aria-live="polite">
         <div class="node" data-step="0"><span class="k">prompt</span><b id="p-prompt">…</b></div>
-        <div class="node" data-step="1"><span class="k">hook</span><b>names the likely skill, ~40 tokens</b></div>
+        <div class="node" data-step="1"><span class="k">hook</span><b>names up to five likely skills, ~100 tokens</b></div>
         <div class="node" data-step="2"><span class="k">hub</span><b id="p-hub">…</b></div>
         <div class="node" data-step="3"><span class="k">branch</span><b id="p-sec">…</b></div>
         <div class="node win" data-step="4"><span class="k">skill</span><b id="p-skill">…</b><ol class="top3" id="p-top"></ol></div>
@@ -140,7 +140,7 @@
       <ul class="feats">
         <li><b>3.8s</b><div><h3>Sorts your whole library</h3><p>1,974 skills scanned and placed the first time, 1.1s after that. 13 sections, about 140 branches, from SEO to malware analysis.</p></div></li>
         <li><b>88%</b><div><h3>Puts skills where their authors would</h3><p>Checked against how 25 public skill packs file their own 1,128 skills. 93% against 128 the author sorted by hand.</p></div></li>
-        <li><b>5×</b><div><h3>Comes with graphify for code questions</h3><p>16 questions on requests, express and gin: 34.5k tokens through the graph against 182.9k reading files.</p></div></li>
+        <li><b>5×</b><div><h3>Can set up graphify for code questions</h3><p>16 questions on requests, express and gin: 34.5k tokens through the graph against 182.9k reading files.</p></div></li>
         <li><b>2,086</b><div><h3>Can pull in 25 skill packs for you</h3><p>Asks once: all of them, just what fits this project, pick domains, or only yours. The listing stays around a dozen hubs either way.</p></div></li>
         <li><b>scan</b><div><h3>Checks every skill before it's routed</h3><p>Prompt injection, hidden unicode, downloads piped into a shell, secrets sent over the network. Flagged skills stay out of the hubs and you're told why.</p></div></li>
         <li><b>undo</b><div><h3>Comes off exactly</h3><p>It backs up <code>settings.json</code> first. <code>uninstall</code> puts it back byte for byte.</p></div></li>
@@ -182,10 +182,10 @@
     <div class="wrap">
       <h2 id="faq-h">Questions.</h2>
       <div class="faq">
-        <details><summary>Does building or routing cost tokens?</summary><p>No. Scanning, sorting and routing are plain Node. The hook adds about 40 tokens when it names a skill and nothing otherwise.</p></details>
+        <details><summary>Does building or routing cost tokens?</summary><p>No. Scanning, sorting and routing are plain Node. The hook adds about 100 tokens when it names skills and nothing otherwise.</p></details>
         <details><summary>Do my other skills disappear?</summary><p>No. They stay installed and in the <code>/</code> menu. They're only out of the always-on listing, and the hubs point to them.</p></details>
         <details><summary>What if a skill fits two areas?</summary><p>About 1 in 10 get a second home. Kubernetes pod security lives in <code>rcyber</code> and also shows in <code>rdevops</code>. The router still gives one answer.</p></details>
-        <details><summary>I only have 30 skills. Worth it?</summary><p>The listing saving is small then, but graphify comes with it, and on code questions that's where most of the saving is.</p></details>
+        <details><summary>I only have 30 skills. Worth it?</summary><p>Probably not. The listing still fits at that size, so there is little to save.</p></details>
         <details><summary>How were these numbers measured?</summary><p>On the author's machine. The 32 routing prompts were written by the author, so take them as a sanity check. Full method in <a href="https://github.com/rehancodes-web/rwrapper/blob/main/docs/BENCHMARKS.md">BENCHMARKS.md</a>.</p></details>
       </div>
     </div>

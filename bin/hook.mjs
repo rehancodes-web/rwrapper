@@ -35,7 +35,7 @@ switch (process.argv[2]) {
     await setupGraphify();
     if (!existsSync(m)) { await firstRun(); break; }
     // what Claude gets told at session start, sent as one block
-    const notes = [await offerPacks(m), await setupSummary(m), await graphifyHint()].filter(Boolean);
+    const notes = [await offerPacks(m), await setupSummary(m), await searchNote(m), await graphifyHint()].filter(Boolean);
     if (notes.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: notes.join('\n\n') } }));
     const { skillRoots } = await import('../lib/scan.mjs');
     if (!stale(statSync(m).mtimeMs, skillRoots(HOME))) break;
@@ -89,14 +89,24 @@ async function setupSummary(manifestFile) {
   return `[rwrapper] Setup finished. In one short line at the start of your first reply, tell the user: ${m.skills} skills are now sorted into ${m.hubs} hubs, and the skill listing Claude loads every session went from about ${k(m.listing.beforeTokens)} to ${k(m.listing.afterTokens)} tokens${held ? `; the safety scan held back ${held} skill${held === 1 ? '' : 's'} (\`${cmd} safety\` shows why)` : ''}; \`${cmd} undo\` reverses everything. Then carry on with what they asked.`;
 }
 
-// graphify is the default way to look around a codebase: point Claude at the graph if the project
-// has one, or at building it if it doesn't. off with "graphify": false in config.json
+// for people who turned graphify on: point Claude at the project's graph if it has one, or at
+// building it if it doesn't
+// once the listing is cut down to hubs, Claude needs to know it can search the rest
+async function searchNote(manifestFile) {
+  if (!existsSync(join(OUT, 'state.json'))) return '';
+  const { readFileSync } = await import('node:fs');
+  const { loadConfig } = await import('../lib/config.mjs');
+  if (!loadConfig(OUT).hook) return '';
+  const { findNote } = await import('../lib/find.mjs');
+  const launcher = existsSync(join(OUT, 'rw.mjs')) ? join(OUT, 'rw.mjs') : CLI;
+  return findNote(`node "${launcher.replace(/\\/g, '/')}"`, JSON.parse(readFileSync(manifestFile, 'utf8')).skills);
+}
+
 async function graphifyHint() {
   const { loadConfig } = await import('../lib/config.mjs');
-  if (loadConfig(OUT).graphify === false) return '';
+  const { graphifyOn, graphifyNote, graphifyInstalledNote } = await import('../lib/graphify.mjs');
+  if (!graphifyOn(loadConfig(OUT), OUT)) return '';
   const input = await stdinJSON();
-  const { graphifyNote } = await import('../lib/graphify.mjs');
-  const { graphifyInstalledNote } = await import('../lib/graphify.mjs');
   return [graphifyInstalledNote(OUT), graphifyNote(input.cwd || process.cwd(), HOME, OUT)].filter(Boolean).join('\n');
 }
 
@@ -141,12 +151,11 @@ async function firstRun() {
   const st = loadPacks(OUT); st.offered = (st.offered || 0) + 1; savePacks(OUT, st);
 }
 
-// graphify is installed once, in the background, for anyone who has the plugin. "graphify": false
-// in config.json, or install --no-graphify, opts out
+// "graphify": true in config.json installs it once, in the background. nothing is installed otherwise
 async function setupGraphify() {
   if (existsSync(join(OUT, 'graphify.json')) || existsSync(join(OUT, 'graphify-started'))) return;
   const { loadConfig } = await import('../lib/config.mjs');
-  if (loadConfig(OUT).graphify === false) return;
+  if (loadConfig(OUT).graphify !== true) return;
   const { mkdirSync, writeFileSync } = await import('node:fs');
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, 'graphify-started'), new Date().toISOString());

@@ -40,7 +40,7 @@ const codexDir = resolve(!opt('home') && !process.env.RWRAPPER_USER_HOME && proc
 const OUT = opt('out', process.env.RWRAPPER_HOME || join(codex ? codexDir : join(HOME, '.claude'), 'rwrapper'));
 const codexRoot = join(codexDir, 'skills');
 const manifestFile = join(OUT, 'manifest.json');
-const codexCommands = new Set(['build', 'tree', 'route', 'eval', 'explain', 'report', 'safety', 'config', 'conflicts', 'version', 'help']);
+const codexCommands = new Set(['build', 'tree', 'route', 'find', 'eval', 'explain', 'report', 'safety', 'config', 'conflicts', 'version', 'help']);
 const codexSetup = codex && ['install', 'uninstall'].includes(cmd);
 if (codex && !codexSetup && !codexCommands.has(cmd)) fail(new Error(`--codex does not support ${cmd}. Use build --codex to index skills.`));
 if (flag('out') || process.env.RWRAPPER_HOME || codex) {
@@ -188,7 +188,7 @@ setup
   install                     build with the website branch, apply, and add the Claude Code plugin
     [--no-website]            skip the 20 website skills and their scripts, only sort what you have
     [--follow]                let the plugin's hooks update to each new tagged release (default: pinned to this version)
-    [--no-graphify]           don't install graphify (the code graph Claude queries instead of reading files)
+    [--graphify]              also install graphify (a code graph Claude queries instead of reading files)
   uninstall                   undo everything apply did and remove the plugin
   apply                       install hubs (+ website r-skills), hide leaves from the listing, add Read rules
   undo                        put settings and skills back exactly as before apply
@@ -200,12 +200,13 @@ setup
     [--latest]                with pack add: take each repo's newest commit instead of the one rwrapper scanned
   demo                        see the hubs, token savings and routing on your library before installing, changes nothing
   report                      numbers only (no skill names or prompts) to paste into a github issue
-  graphify [on|off]           install graphify (the code graph Claude queries), or remove it and stop the session note
+  graphify [on|off]           optional: install graphify (a code graph Claude queries), or remove it again
 
 inspect
   doctor                      what the build found, what apply would change, and whether it is applied
   tree [section]              print the tree, or one section of it
   explain <skill>             where a skill sits, what it duplicates or merged into, and why
+  find "<words>" ["<more>"]   search every skill, several wordings at once
   route "<prompt>"            show what the router would suggest for a prompt
   eval [--json] [--prompts f] offline routing eval against a names-only baseline
   config                      show the config file path and the values in use
@@ -423,10 +424,16 @@ if (codexSetup) {
       console.log(`${again ? 're-applied' : 'applied'}: ${st.addedOverrides.length} overrides, ${st.addedAllow.length} Read rules, ${st.installed.length} skills installed. Backup: ${st.backup}`);
     }
     if (cmd === 'install') {
-      // graphify is part of the default install: Claude queries a code graph instead of opening files
-      if (flag('no-graphify')) { console.log('skipping graphify (--no-graphify)'); writeFileSync(join(OUT, 'graphify.json'), JSON.stringify({ declined: true })); }
-      else if (resolve(HOME) !== resolve(homedir())) console.log('skipping graphify: it installs into your real home, not --home');
-      else { const { installGraphify } = await import('../lib/graphify.mjs'); console.log(installGraphify(OUT, HOME)); }
+      // graphify is a separate tool, so it only comes along when asked for, or when it's already on
+      const { installGraphify, graphifyOn } = await import('../lib/graphify.mjs');
+      if (flag('no-graphify')) writeFileSync(join(OUT, 'graphify.json'), JSON.stringify({ declined: true }));
+      else if (flag('graphify') || graphifyOn(config(), OUT)) {
+        if (resolve(HOME) !== resolve(homedir())) console.log('skipping graphify: it installs into your real home, not --home');
+        else {
+          if (flag('graphify')) { const cf = configPath(OUT); writeJSON(cf, { ...readJSON(cf), graphify: true }); }
+          console.log(installGraphify(OUT, HOME));
+        }
+      }
     }
     if (cmd === 'install') {
       const { loadPacks, PACKS, PACK_SKILLS, PACK_MB, GROUPS } = await import('../lib/packs.mjs');
@@ -561,6 +568,14 @@ the left one is the suggested winner (English, used more, no -2 style suffix). k
     console.log(cmd === 'trust' ? `${name} is trusted: the scan still reports it but no longer quarantines it. run rwrapper apply to update the listing` : `${name} is no longer trusted`);
     break;
   }
+  case 'find': {
+    if (!positional.length) { console.error('usage: rwrapper find "<what you need>" ["<the same in other words>" ...]'); process.exit(1); }
+    need('route.json', 'index');
+    const { findText } = await import('../lib/find.mjs');
+    const { loadIndex } = await import('../lib/fastindex.mjs');
+    console.log(findText(positional, loadIndex(OUT) || loadRoute(OUT)));
+    break;
+  }
   case 'route': {
     if (!positional.length) { console.error('usage: rwrapper route "<prompt>"'); process.exit(1); }
     need('route.json', 'index');
@@ -568,7 +583,7 @@ the left one is the suggested winner (English, used more, no -2 style suffix). k
     const prompt = positional.join(' ');
     if (codex && flag('plan')) {
       const cfg = config();
-      console.log(codexContext(prompt, rt, cfg) || 'no match');
+      console.log((await codexContext(prompt, rt, cfg)) || 'no match');
       break;
     }
     const res = route(prompt, rt, { minScore: 0, k: 5 });
@@ -767,8 +782,8 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
       console.log('graphify is off: no install, no session note. turn it back on with rwrapper graphify on');
       break;
     }
-    if (positional[0] === 'on') { const cf = configPath(OUT); const raw = readJSON(cf); delete raw.graphify; mkdirSync(OUT, { recursive: true }); writeJSON(cf, raw); }
-    // install graphify if it isn't there and add its Claude skill. the session hook runs this once
+    if (positional[0] === 'on') { const cf = configPath(OUT); const raw = readJSON(cf); raw.graphify = true; mkdirSync(OUT, { recursive: true }); writeJSON(cf, raw); }
+    // install graphify if it isn't there and add its Claude skill
     if (resolve(HOME) !== resolve(homedir())) { console.log('skipping graphify: it installs into your real home, not --home'); break; }
     const { installGraphify } = await import('../lib/graphify.mjs');
     console.log(installGraphify(OUT, HOME));
@@ -776,14 +791,10 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
   }
   case 'firstrun': {
     // run in the background by the session-start hook the first time the plugin is there with no
-    // build yet (installed with /plugin, not npx): build the tree, then get graphify. no settings change
+    // build yet (installed with /plugin, not npx): build the tree, no settings change
     writeDefaultConfig(OUT);
     argv.push('--with-website'); // same as install
     await build();
-    if (config().graphify !== false && resolve(HOME) === resolve(homedir())) {
-      const { installGraphify, loadGraphifyState } = await import('../lib/graphify.mjs');
-      if (!loadGraphifyState(OUT).at) console.log(installGraphify(OUT, HOME));
-    }
     break;
   }
   case 'help': console.log(HELP); break;

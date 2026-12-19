@@ -2,6 +2,22 @@
 
 every version that changes what the plugin does gets a bump in `.claude-plugin/plugin.json` and `package.json`, otherwise `claude plugin update` keeps the old copy
 
+## unreleased
+
+- new ranker. word matching still picks 60 skills, then nine learned weights put them in order by how much of the request a skill covers, words sitting side by side, where they match and what the rest of the shelf looks like. `scripts/train-rank.mjs` learns them from the tuning half and they stay close to the old formula unless the evidence is strong. still no model and no dependency. with the deeper reading below, right skill first went 49% to 55% on 1,179 listed jobs and 35% to 38% on 157 quoted requests, all on skills i didnt tune on
+- `rwrapper find "<words>" "<other words>"` searches with several wordings at once and merges them. Claude is told about it at session start and in every hub, so when the hook stays quiet or misses it can ask again in the words a skill author would use
+- the hook names up to five candidates instead of one and lets Claude pick, and says the shared folder once. when it speaks on an unseen request the right skill is in the list 77 to 78% of the time
+- the router reads the first 900 words of a skill instead of 220
+- small hubs list every skill they hold, with its path. any group over 8 skills used to be hidden in a second file, so rtokens showed 4 of its 40. groups go inline smallest first until the hub reaches about 4,000 tokens, which covers every hub up to 79 skills on my library
+- the prompt hook is faster on a big library, 272 ms to about 175 ms on my 3,763 skills and around 110 ms of that is Node starting. it was parsing all of route.json on every prompt, even for "thanks". the build writes route.idx next to it now and the hook only reads the parts it needs. if the two files ever stop matching it goes back to route.json
+- graphify is opt-in now. `rwrapper graphify on` or `install --graphify` sets it up, nothing gets installed otherwise. if an older version installed it and you kept it, it stays on
+- new eval on requests other people wrote, `scripts/trigger-eval.mjs`: it hides example requests and "when to use" jobs from the index, then routes them. half the skills are for tuning and half for reporting. lines pasted into several skills are left out since nobody could say which one they mean, and a skill merged into a combined one counts under its new name
+- `scripts/ab-bench.mjs` runs the same prompts through Claude with and without rwrapper in two throwaway folders
+- 60 more chatty prompts in test/negatives.json, 80 in total. the hook fires on 2
+- tried and left out: a synonym list, related words learned from the library itself (LSA), a small neural ranker, and "is in English" as a ranking signal, which only looked good because the test requests are in English
+- a Codex install copies whatever the hook imports instead of a fixed list of files
+- the README is short now and the detail moved to docs/GUIDE.md
+
 ## 0.13.1 · 2026-12-12
 
 - the router ranks by shelf as well as by skill now. a shelf scores by its best three matches and each skill ranks on a blend of its own score and its shelf's, so one rare word cant drag in a lone skill from the wrong place ("build an mcp tool that queries our jira" used to go to jira-expert). scores themselves dont change, so the hook fires on the same things it did
