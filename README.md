@@ -20,7 +20,7 @@
 
 ---
 
-i had 1,985 skills installed and most of them never got used. Claude Code gives the skill listing about 1% of the context window, so past a couple hundred skills the descriptions get cut and Claude is left guessing from names
+i had 1,985 skills installed when i started this and most of them never got used, now its 3,763. Claude Code gives the skill listing about 1% of the context window, so past a couple hundred skills the descriptions get cut and Claude is left guessing from names
 
 rwrapper sorts every skill you have into a tree and lists about a dozen hubs instead, like `rwebsite`, `rcode` and `rmedia`. the rest stay in the / menu, and a hook names the best few candidates when a prompt clearly matches something
 
@@ -71,15 +71,50 @@ or as a plugin from inside Claude Code. `/rwrapper apply` shows what will change
 
 theres more in the [guide](docs/GUIDE.md): skill packs, rivals, learning from your own sessions, tracked website builds, Codex support and every command and setting
 
-## numbers
+## whats in mine right now
 
-my machine, 3,763 skills including all the packs
+counted on 19 Dec 2026 with 0.14.0 and all 25 packs in. 3,763 skills installed and 2,651 of them sit in the tree, under 15 hubs and 154 branches. 825 of the others are copies (510 exact, 315 near) and most of the rest do the same job as a skill i ranked higher or got combined into a website one
+
+| hub | skills | whats in it |
+|---|---|---|
+| `rcyber` | 815 | pentesting, threat hunting, forensics, malware, compliance |
+| `rcode` | 455 | git, testing, architecture, mobile, most languages |
+| `rwebsite` | 191 | components, design, motion, SEO, accessibility, 3D |
+| `ragents` | 187 | agents, evals, MCP servers, prompts, Claude tooling |
+| `rworkflow` | 168 | planning, specs, brainstorming, project process |
+| `rmedia` | 157 | video, audio, images, motion graphics |
+| `rdata` | 119 | SQL, Postgres, Excel, analysis, ML |
+| `rresearch` | 112 | science, biology, deep research |
+| `rgrowth` | 96 | marketing, content, sales, launches |
+| `rdevops` | 88 | Docker, Kubernetes, cloud, CI |
+| `rbusiness` | 79 | finance, legal, operations, careers |
+| `rmisc` | 76 | whatever fits nowhere else |
+| `rdocs` | 61 | PDFs, Word, slides, diagrams, writing |
+| `rtokens` | 40 | context and cost saving |
+| `rsafety` | 7 | a hub it grew by itself |
+
+the 25 packs hold 2,086 skills and about 130 MB, and you pick which ones you want
+
+| pack group | skills | packs |
+|---|---|---|
+| security | 915 | 2 |
+| coding | 675 | 4 |
+| data and databases | 198 | 4 |
+| product and marketing | 157 | 4 |
+| video and motion | 58 | 2 |
+| web and UI design | 31 | 4 |
+| token savers | 28 | 2 |
+| documents | 24 | 3 |
+
+the safety scan read all 3,763, flagged 92 and is holding 1 back
+
+## numbers
 
 | | before | with rwrapper |
 |---|---|---|
 | every name and description | ~295k tokens | ~1.8k |
 | hook time on a prompt, about 100 ms of it is Node starting | | ~175 ms |
-| build with a warm cache | | 6 to 9 s |
+| build with a warm cache | | 6 to 16 s |
 
 routing, on requests i didnt write. `scripts/trigger-eval.mjs` takes example requests skill authors quote and jobs they list under "when to use", hides them from the index and routes them, with 2,839 skills to pick from. this is the half of the skills i never tuned on, next to the same test on 0.13.1's router
 
