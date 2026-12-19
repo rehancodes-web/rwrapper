@@ -424,13 +424,14 @@ if (codexSetup) {
       console.log(`${again ? 're-applied' : 'applied'}: ${st.addedOverrides.length} overrides, ${st.addedAllow.length} Read rules, ${st.installed.length} skills installed. Backup: ${st.backup}`);
     }
     if (cmd === 'install') {
-      // graphify is a separate tool, so it only comes along when asked for, or when it's already on
-      const { installGraphify, graphifyOn } = await import('../lib/graphify.mjs');
+      // graphify is a separate tool, so it only comes along when asked for. one that's already there stays
+      const { installGraphify, acceptGraphify } = await import('../lib/graphify.mjs');
       if (flag('no-graphify')) writeFileSync(join(OUT, 'graphify.json'), JSON.stringify({ declined: true }));
-      else if (flag('graphify') || graphifyOn(config(), OUT)) {
+      else if (flag('graphify')) {
         if (resolve(HOME) !== resolve(homedir())) console.log('skipping graphify: it installs into your real home, not --home');
         else {
-          if (flag('graphify')) { const cf = configPath(OUT); writeJSON(cf, { ...readJSON(cf), graphify: true }); }
+          const cf = configPath(OUT); writeJSON(cf, { ...readJSON(cf), graphify: true });
+          acceptGraphify(OUT);
           console.log(installGraphify(OUT, HOME));
         }
       }
@@ -782,7 +783,7 @@ ${flag('all') ? 'all' : 'worst ' + show.length}:`);
       console.log('graphify is off: no install, no session note. turn it back on with rwrapper graphify on');
       break;
     }
-    if (positional[0] === 'on') { const cf = configPath(OUT); const raw = readJSON(cf); raw.graphify = true; mkdirSync(OUT, { recursive: true }); writeJSON(cf, raw); }
+    if (positional[0] === 'on') { const cf = configPath(OUT); const raw = readJSON(cf); raw.graphify = true; mkdirSync(OUT, { recursive: true }); writeJSON(cf, raw); const { acceptGraphify } = await import('../lib/graphify.mjs'); acceptGraphify(OUT); }
     // install graphify if it isn't there and add its Claude skill
     if (resolve(HOME) !== resolve(homedir())) { console.log('skipping graphify: it installs into your real home, not --home'); break; }
     const { installGraphify } = await import('../lib/graphify.mjs');

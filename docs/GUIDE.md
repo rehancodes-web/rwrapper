@@ -190,7 +190,7 @@ all optional, in `~/.claude/rwrapper/config.json` (`install` writes one with the
 | `hook` | true | false turns the prompt hook off without removing the plugin |
 | `strictSafety` | false | true quarantines on medium safety findings too (quoted tricks in docs, compiled programs, files too big to read fully), not only high ones |
 | `readRules` | true | false applies without the four read-only `Read(...)` rules, so you get a prompt each time a hub opens a skill file |
-| `graphify` | off | true installs graphify and adds the session note about it, set by `rwrapper graphify on` |
+| `graphify` | off | true adds the session note about graphify. `rwrapper graphify on` sets it and installs graphify, the key by itself never installs anything |
 
 `~/.claude/rwrapper/pins.txt` still works too, one name per line. run `rwrapper build` after changing either
 

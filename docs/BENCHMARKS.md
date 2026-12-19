@@ -4,7 +4,7 @@ the tables below are from my own machine (Windows 11, node 22), 8 Dec 2026, rwra
 
 ## requests written by other people
 
-19 Dec 2026, unreleased, 3,763 skills. `node scripts/trigger-eval.mjs` takes the example requests skill authors quote in their descriptions and up to two jobs per skill from "when to use" lists, hides them from the index and routes them. skills are split in half by a hash of their name, and this is the half i didnt tune on. a line pasted into more than one skill is left out, and "before" is the 0.13.1 formula on the same requests
+19 Dec 2026, 0.14.0, 3,763 skills. `node scripts/trigger-eval.mjs` takes the example requests skill authors quote in their descriptions and up to two jobs per skill from "when to use" lists, hides them from the index and routes them. skills are split in half by a hash of their name, and this is the half i didnt tune on. a line pasted into more than one skill is left out, and "before" is the 0.13.1 formula on the same requests
 
 | | quoted, before | quoted, now | jobs, before | jobs, now |
 |---|---|---|---|---|

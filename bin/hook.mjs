@@ -32,7 +32,6 @@ switch (process.argv[2]) {
   }
   case 'refresh': {
     const m = join(OUT, 'manifest.json');
-    await setupGraphify();
     if (!existsSync(m)) { await firstRun(); break; }
     // what Claude gets told at session start, sent as one block
     const notes = [await offerPacks(m), await setupSummary(m), await searchNote(m), await graphifyHint()].filter(Boolean);
@@ -89,8 +88,6 @@ async function setupSummary(manifestFile) {
   return `[rwrapper] Setup finished. In one short line at the start of your first reply, tell the user: ${m.skills} skills are now sorted into ${m.hubs} hubs, and the skill listing Claude loads every session went from about ${k(m.listing.beforeTokens)} to ${k(m.listing.afterTokens)} tokens${held ? `; the safety scan held back ${held} skill${held === 1 ? '' : 's'} (\`${cmd} safety\` shows why)` : ''}; \`${cmd} undo\` reverses everything. Then carry on with what they asked.`;
 }
 
-// for people who turned graphify on: point Claude at the project's graph if it has one, or at
-// building it if it doesn't
 // once the listing is cut down to hubs, Claude needs to know it can search the rest
 async function searchNote(manifestFile) {
   if (!existsSync(join(OUT, 'state.json'))) return '';
@@ -102,6 +99,8 @@ async function searchNote(manifestFile) {
   return findNote(`node "${launcher.replace(/\\/g, '/')}"`, JSON.parse(readFileSync(manifestFile, 'utf8')).skills);
 }
 
+// for people who turned graphify on: point Claude at the project's graph if it has one, or at
+// building it if it doesn't
 async function graphifyHint() {
   const { loadConfig } = await import('../lib/config.mjs');
   const { graphifyOn, graphifyNote, graphifyInstalledNote } = await import('../lib/graphify.mjs');
@@ -146,18 +145,7 @@ async function firstRun() {
   const launcher = existsSync(join(OUT, 'rw.mjs')) ? join(OUT, 'rw.mjs') : CLI;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext:
     '[rwrapper] rwrapper was just added. It is sorting the installed skills into a graph of hubs in the background.\n'
-    + offerText({ skills: own, hubs: 0, cmd: `node "${launcher.replace(/\\/g, '/')}"`, apply: true, graphify: existsSync(join(OUT, 'graphify-started')), recommend: cwd && resolve(cwd) !== resolve(HOME) ? recommendDomains(cwd) : [] }) } }));
+    + offerText({ skills: own, hubs: 0, cmd: `node "${launcher.replace(/\\/g, '/')}"`, apply: true, recommend: cwd && resolve(cwd) !== resolve(HOME) ? recommendDomains(cwd) : [] }) } }));
   const { loadPacks, savePacks } = await import('../lib/packs.mjs');
   const st = loadPacks(OUT); st.offered = (st.offered || 0) + 1; savePacks(OUT, st);
-}
-
-// "graphify": true in config.json installs it once, in the background. nothing is installed otherwise
-async function setupGraphify() {
-  if (existsSync(join(OUT, 'graphify.json')) || existsSync(join(OUT, 'graphify-started'))) return;
-  const { loadConfig } = await import('../lib/config.mjs');
-  if (loadConfig(OUT).graphify !== true) return;
-  const { mkdirSync, writeFileSync } = await import('node:fs');
-  mkdirSync(OUT, { recursive: true });
-  writeFileSync(join(OUT, 'graphify-started'), new Date().toISOString());
-  background('graphify');
 }
